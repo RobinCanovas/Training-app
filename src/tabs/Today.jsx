@@ -129,12 +129,12 @@ function TodayPlan({ state, date, go }) {
     const s = SESSIONS[sch.id];
     const done = state.gym[date] && Object.values(state.gym[date].ex || {}).some((l) => l.some((x) => x.done));
     return (
-      <Card title={title} icon="Dumbbell" right={done ? <Chip tone="good" icon="Check">Commencée</Chip> : <Chip>{s.duration}</Chip>}>
+      <Card title={title} icon="Dumbbell" right={state.gym[date]?.finished ? <Chip tone="good" icon="Check">Terminée</Chip> : done ? <Chip tone="good" icon="Check">Commencée</Chip> : <Chip>{s.duration}</Chip>}>
         <div className="text-[12.5px] font-semibold text-muted">Semaine {n} · {weekInfo(n).name} · {sch.where}</div>
         <div className="text-[20px] font-bold leading-tight">{s.name}</div>
         <div className="text-[14px] text-muted mt-0.5">{s.items.length} exercices · {s.focus}</div>
         {isToday
-          ? <Btn variant="primary" className="w-full mt-3" icon="Play" onClick={() => go({ tab: 'train', trainSub: 'gym', session: s.id })}>{done ? 'Reprendre le carnet' : 'Ouvrir le carnet'}</Btn>
+          ? <Btn variant="primary" className="w-full mt-3" icon="Play" onClick={() => go({ tab: 'train', trainSub: 'gym', session: s.id })}>{state.gym[date]?.finished ? 'Voir le résumé' : done ? 'Reprendre le carnet' : 'Ouvrir le carnet'}</Btn>
           : <div className="text-[12.5px] text-muted mt-2 leading-snug">Pour noter cette séance, ouvre l’onglet Sport et choisis la date.</div>}
         {!done && <Btn size="sm" className="w-full mt-2" icon="CalendarX" onClick={() => { A.skipGym(date, true); toast(`Séance retirée ${whenLabel(date)}`, 'good'); }}>Retirer cette séance {isToday ? 'aujourd’hui' : 'ce jour-là'}</Btn>}
       </Card>
@@ -898,7 +898,7 @@ function NowCard({ state, date, go }) {
   const tasks = DAY_TYPES[type].meals.map((id) => ({ kind: 'meal', id, at: toMin(mealTime(state, date, id)), done: !!d.meals?.[id], target: id === 'bkf' ? 'morning' : id === 'lunch' ? 'midday' : 'evening' }));
   if (sch && (sch.type === 'gym' || sch.type === 'run')) {
     const g = state.gym[date];
-    const done = sch.type === 'gym' ? !!(g && Object.values(g.ex || {}).some((l) => l.some((z) => z.done))) : !!state.runs[date];
+    const done = sch.type === 'gym' ? !!(g && (g.finished || Object.values(g.ex || {}).flat().every((z) => z.done) && Object.keys(g.ex || {}).length)) : !!state.runs[date];
     tasks.push({ kind: 'session', id: sch.type, at: 17 * 60 + 30, done, sch, target: 'session' });
   }
   tasks.push({ kind: 'steps', id: 'steps', at: 21 * 60 + 30, done: d.pacerio?.steps > 0 || d.pacerio?.kcal > 0, target: 'steps' });
