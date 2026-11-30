@@ -3,6 +3,8 @@ import { DEFAULT_TIMES, variantsFor } from './data/nutrition.js';
 import { monthKey, weekIndex } from './lib/dates.js';
 
 const LS_KEY = 'cap72.v1';
+const BACKUP_KEY = 'cap72.backups';
+const MAX_BACKUPS = 6;
 const LS_UI = 'cap72.ui';
 const COLLECTION = 'cap72';
 
@@ -203,6 +205,52 @@ export const A = {
   setBloodValue: (id, t, v) => update((s) => setIn(s, ['blood', 'v', id, t], v === '' ? undefined : v)),
 };
 
+// ───────────── Copies automatiques (sur l'appareil) ─────────────
+// Une copie par jour au lancement, plus une avant chaque import, remise à zéro ou adoption d'un bloc distant.
+// Elles protègent contre une erreur de manipulation ou de synchronisation, pas contre la perte de l'appareil : pour ça, exporte.
+const hasData = (s) => Object.keys(s.weights).length + Object.keys(s.gym).length + Object.keys(s.runs).length + Object.keys(s.days).filter((d) => Object.keys(s.days[d].meals || {}).length).length > 0;
+
+function readBackups() {
+  try { const j = JSON.parse(localStorage.getItem(BACKUP_KEY)); return Array.isArray(j) ? j : []; } catch (e) { return []; }
+}
+function writeBackups(list) {
+  let l = list.slice(0, MAX_BACKUPS);
+  while (l.length) {
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(l)); return true; } catch (e) { l = l.slice(0, -1); }
+  }
+  return false;
+}
+export function snapshot(label) {
+  try {
+    if (!hasData(state)) return false;
+    const payload = JSON.stringify(exportPayload().data);
+    const list = readBackups();
+    // pas deux copies identiques de suite
+    if (list[0] && list[0].payload === payload) return false;
+    return writeBackups([{ t: Date.now(), label, payload }, ...list]);
+  } catch (e) { return false; }
+}
+export function snapshotDaily() {
+  const list = readBackups();
+  const today = new Date().toDateString();
+  if (list.some((b) => b.label === 'Au lancement' && new Date(b.t).toDateString() === today)) return;
+  snapshot('Au lancement');
+}
+export function listBackups() {
+  return readBackups().map((b, i) => {
+    let counts = { weights: 0, gym: 0, runs: 0 };
+    try { const d = JSON.parse(b.payload); counts = { weights: Object.keys(d.weights || {}).length, gym: Object.keys(d.gym || {}).length, runs: Object.keys(d.runs || {}).length }; } catch (e) { /* copie illisible */ }
+    return { i, t: b.t, label: b.label, ...counts };
+  });
+}
+export function restoreBackup(i) {
+  const b = readBackups()[i];
+  if (!b) return { ok: false, error: 'Copie introuvable.' };
+  snapshot('Avant restauration');
+  const r = importText(JSON.stringify({ app: 'cap72', v: 1, data: JSON.parse(b.payload) }), { keepBackup: true });
+  return r;
+}
+
 // ───────────── Export / import ─────────────
 export function exportPayload() {
   const { settings, weights, days, gym, runs, equip, shop, blood, body, budget, flags, supps } = state;
@@ -210,11 +258,12 @@ export function exportPayload() {
 }
 export const exportText = () => JSON.stringify(exportPayload(), null, 1);
 
-export function importText(text) {
+export function importText(text, opts = {}) {
   let j;
   try { j = JSON.parse(text); } catch (e) { return { ok: false, error: 'Ce texte n’est pas un JSON valide.' }; }
   const data = j && j.app === 'cap72' && j.data ? j.data : null;
   if (!data || typeof data !== 'object') return { ok: false, error: 'Fichier non reconnu : ce n’est pas une sauvegarde Cap 72 kg.' };
+  if (!opts.keepBackup) snapshot('Avant import');
   const next = mergeDefaults({ ...data, v: 1 });
   update(() => next);
   // tout marquer comme modifié localement pour que la copie en ligne suive
@@ -228,6 +277,7 @@ export function importText(text) {
 }
 
 export function resetAll() {
+  snapshot('Avant effacement');
   const now = Date.now();
   state = defaultState();
   for (const id of Object.keys(shardsOf(state))) meta.t[id] = now;
@@ -270,6 +320,7 @@ function snapshotSeen() {
 }
 
 function adoptShard(id, data) {
+  snapshot('Avant synchronisation');
   quiet = true;
   try {
   update((s) => {
@@ -287,11 +338,12 @@ function adoptShard(id, data) {
 }
 
 async function initSync() {
+  dead = false;
   try {
     const c = typeof window !== 'undefined' ? window.claude : null;
-    if (!c || typeof c.use !== 'function') return;
+    if (!c || typeof c.use !== 'function') { setSync({ status: 'off', detail: 'hors_plateforme' }); return; }
     db = await c.use('db');
-    if (!db) return;
+    if (!db) { setSync({ status: 'off', detail: 'refusee' }); return; }
     setSync({ status: 'syncing', detail: '' });
     const snap = await db.collection(COLLECTION).get();
     const remote = {};
@@ -358,7 +410,14 @@ function syncSoon() {
   }, 1800);
 }
 
+export function retrySync() {
+  db = null;
+  setSync({ status: 'syncing', detail: '' });
+  return initSync();
+}
+
 export function startSync() {
+  snapshotDaily();
   // la capacité peut répondre après le premier affichage : l'appli fonctionne déjà en local
   snapshotSeen();
   initSync();
