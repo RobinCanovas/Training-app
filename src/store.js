@@ -416,6 +416,17 @@ export function retrySync() {
   return initSync();
 }
 
+// Bouton « Enregistrer maintenant » : réécrit tous les blocs dans la copie en ligne sans attendre.
+export async function saveNow() {
+  saveLocalNow();
+  if (!db || dead) await retrySync();
+  else {
+    try { setSync({ status: 'syncing', detail: '' }); pushed = {}; await pushDirty(); setSync({ status: 'ok', last: Date.now() }); }
+    catch (e) { setSync({ status: 'error', detail: (e && e.code) || 'unavailable' }); }
+  }
+  return { ok: sync.status === 'ok', detail: sync.detail };
+}
+
 export function startSync() {
   snapshotDaily();
   // la capacité peut répondre après le premier affichage : l'appli fonctionne déjà en local

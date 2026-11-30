@@ -363,6 +363,12 @@ with sync_playwright() as pw:
         page.get_by_label('Mes données : sauvegarde et synchronisation').click()
         page.wait_for_timeout(2600)
         ok('copie en ligne : à jour', page.get_by_text('À jour').is_visible())
+        page.evaluate('window.__calls.length = 0')
+        page.get_by_role('button', name='Enregistrer maintenant').click()
+        page.wait_for_timeout(500)
+        calls = page.evaluate('window.__calls.filter(c => c[0] === "set").map(c => c[1])')
+        ok('enregistrer maintenant : tous les blocs réécrits', any(c.endswith('/core') for c in calls) and any('days_' in c for c in calls) and any('gym_' in c for c in calls), str(calls))
+        ok('confirmation affichée', page.get_by_text('Enregistré dans la copie en ligne').first.is_visible())
         page.get_by_role('button', name='Exporter (JSON)').click()
         page.wait_for_timeout(200)
         dl = page.evaluate('window.__lastDownload')
@@ -663,6 +669,8 @@ with sync_playwright() as pw:
     def _():
         ok('rappel : données seulement sur ce téléphone', page10.get_by_text('Tes données ne sont que sur ce téléphone.').is_visible())
         page10.get_by_role('button', name='Sauvegarder').click()
+        page10.get_by_role('button', name='Enregistrer maintenant').click()
+        ok('hors plateforme : le bouton explique qu’il faut exporter', page10.get_by_text('Pas de copie en ligne sur cette page').first.is_visible())
         ok('explication hors copie en ligne', page10.get_by_text(re.compile('Cette page n’a pas accès à la copie en ligne')).is_visible())
         ok('copie automatique au lancement listée', page10.get_by_text('Au lancement').first.is_visible())
         with page10.expect_download(timeout=5000) as dx:

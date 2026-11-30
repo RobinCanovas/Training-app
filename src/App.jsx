@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Icon, Modal, Btn, Field, NumInput, Chip, ToastHost, toast, cx } from './ui.jsx';
 import { TimerBar } from './timer.jsx';
-import { A, useAppState, useSync, startSync, loadUI, saveUI, exportText, importText, resetAll, saveFile, copyText, isLocalOk, retrySync, listBackups, restoreBackup } from './store.js';
+import { A, useAppState, useSync, startSync, loadUI, saveUI, exportText, importText, resetAll, saveFile, copyText, isLocalOk, retrySync, saveNow, listBackups, restoreBackup } from './store.js';
 import { fmtShort, todayISO, weekIndex, clampWeek, daysSinceStart } from './lib/dates.js';
 import { weekInfo, WEEKS } from './data/program.js';
 import Today from './tabs/Today.jsx';
@@ -131,7 +131,8 @@ function DataModal({ open, onClose }) {
 
       {view === 'menu' && (
         <div className="grid gap-2.5">
-          <Btn variant="primary" icon="Download" onClick={doExport}>Exporter (JSON)</Btn>
+          <Btn variant="primary" icon="CloudUpload" onClick={async () => { const r = await saveNow(); if (r.ok) toast('Enregistré dans la copie en ligne', 'good'); else if (r.detail === 'hors_plateforme') toast('Pas de copie en ligne sur cette page : exporte un fichier', 'warn'); else toast('Copie en ligne indisponible : exporte un fichier', 'warn'); }}>Enregistrer maintenant</Btn>
+          <Btn icon="Download" onClick={doExport}>Exporter (JSON)</Btn>
           <Btn icon="Upload" onClick={() => fileRef.current && fileRef.current.click()}>Importer un fichier JSON</Btn>
           <input ref={fileRef} type="file" accept=".json,application/json,text/plain" className="hidden" onChange={onFile} />
           <Btn icon="ClipboardPaste" onClick={() => setView('import')}>Importer en collant le texte</Btn>
@@ -180,6 +181,7 @@ function DataModal({ open, onClose }) {
 
 export default function App() {
   const state = useAppState();
+  const sync = useSync();
   const [ui, setUiState] = useState(() => {
     const u = loadUI();
     return { tab: TABS.some((t) => t.id === u.tab) ? u.tab : 'today', trainSub: u.trainSub, nutriSub: u.nutriSub, healthSub: u.healthSub, budgetSub: u.budgetSub, session: null };
@@ -209,7 +211,7 @@ export default function App() {
               <span>{fmtShort(today)}</span> · {n < 1 ? 'départ le 30 nov.' : `S${clampWeek(n)}/${WEEKS} · ${wi.name}`}
             </div>
           </div>
-          <button type="button" aria-label="Mes données : sauvegarde et synchronisation" onClick={() => setData(true)} className="w-11 h-11 rounded-xl bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Database" size={19} /></button>
+          <button type="button" aria-label="Mes données : sauvegarde et synchronisation" onClick={() => setData(true)} className="relative w-11 h-11 rounded-xl bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Database" size={19} /><span aria-hidden="true" className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full border-2 border-raised" style={{ background: sync.status === 'ok' ? 'rgb(var(--good))' : sync.status === 'syncing' ? 'rgb(var(--accent))' : 'rgb(var(--warn))' }} /></button>
           <button type="button" aria-label="Réglages" onClick={() => setSettings(true)} className="w-11 h-11 rounded-xl bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Settings" size={19} /></button>
         </div>
         <div className="mt-2 h-[3px] rounded-full bg-raised overflow-hidden" role="progressbar" aria-label="Avancement du programme" aria-valuenow={Math.round(Math.min(100, Math.max(0, (daysSinceStart(today) / (WEEKS * 7)) * 100)))} aria-valuemin={0} aria-valuemax={100}>
