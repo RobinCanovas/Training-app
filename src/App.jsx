@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Icon, Modal, Btn, Field, NumInput, Chip, ToastHost, toast, cx } from './ui.jsx';
 import { TimerBar } from './timer.jsx';
-import { A, useAppState, useSync, startSync, loadUI, saveUI, exportText, importText, resetAll, saveFile, copyText, isLocalOk } from './store.js';
+import { A, useAppState, useSync, startSync, loadUI, saveUI, exportText, importText, resetAll, saveFile, copyText, isLocalOk, retrySync, listBackups, restoreBackup } from './store.js';
 import { fmtShort, todayISO, weekIndex, clampWeek, daysSinceStart } from './lib/dates.js';
 import { weekInfo, WEEKS } from './data/program.js';
 import Today from './tabs/Today.jsx';
@@ -74,6 +74,8 @@ function SettingsModal({ open, onClose }) {
 // ───────────── Données : sauvegarde, import, synchronisation ─────────────
 function DataModal({ open, onClose }) {
   const sync = useSync();
+  const state = useAppState();
+  const lastExport = (st) => (st.flags && st.flags.lastExport ? fmtShort(st.flags.lastExport) : '');
   const [text, setText] = useState('');
   const [view, setView] = useState('menu'); // menu | export | import
   const [armed, setArmed] = useState(false);
@@ -85,7 +87,7 @@ function DataModal({ open, onClose }) {
     const data = exportText();
     const name = `cap72-sauvegarde-${todayISO()}.json`;
     const r = await saveFile(name, data);
-    if (r.ok) { toast('Sauvegarde proposée au téléchargement', 'good'); return; }
+    if (r.ok) { A.setFlag('lastExport', todayISO()); toast('Sauvegarde proposée au téléchargement', 'good'); return; }
     if (r.code === 'declined') { toast('Téléchargement annulé'); return; }
     setText(data); setView('export');
   };
@@ -106,6 +108,11 @@ function DataModal({ open, onClose }) {
     e.target.value = '';
   };
   const statusLabel = { off: 'Locale uniquement', syncing: 'Synchronisation…', ok: 'À jour', error: 'Indisponible' }[sync.status];
+  const why = { hors_plateforme: 'Cette page n’a pas accès à la copie en ligne (version hébergée) : tes données sont uniquement sur cet appareil. Exporte régulièrement.', refusee: 'La copie en ligne n’a pas répondu : ouvre l’appli depuis ta page Claude (pas depuis un aperçu), puis réessaie.', not_granted: 'L’accès à la copie en ligne a été refusé.', quota_exceeded: 'La copie en ligne est pleine.', unavailable: 'La copie en ligne ne répond pas pour le moment.' }[sync.detail] || (sync.detail ? `Erreur : ${sync.detail}` : '');
+  const [backups, setBackups] = useState([]);
+  const [armedRestore, setArmedRestore] = useState(-1);
+  useEffect(() => { if (open) setBackups(listBackups()); }, [open, view]);
+  const fmtT = (t) => new Date(t).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const statusTone = { off: undefined, syncing: 'blue', ok: 'good', error: 'warn' }[sync.status];
 
   return (
@@ -116,8 +123,10 @@ function DataModal({ open, onClose }) {
           <Chip tone={statusTone} icon={sync.status === 'ok' ? 'CloudCheck' : sync.status === 'error' ? 'CloudOff' : 'Cloud'}>{statusLabel}</Chip>
         </div>
         <div className="text-[12.5px] text-muted leading-snug mt-1.5">
-          Tes données restent sur cet appareil et, quand c’est disponible, sont copiées dans l’espace privé de cette page (accessible à toi seul) pour retrouver ton suivi sur un autre appareil. {!isLocalOk() && <b className="text-warn">Le stockage local est bloqué sur ce navigateur : exporte régulièrement une sauvegarde.</b>}
+          Tes données restent sur cet appareil et, quand c’est disponible, sont copiées dans l’espace privé de cette page (accessible à toi seul) pour retrouver ton suivi sur un autre appareil. {why && <span className="block mt-1 text-text">{why}</span>}{sync.last && sync.status === 'ok' && <span className="block mt-1">Dernière copie : {fmtT(sync.last)}.</span>}{!isLocalOk() && <b className="text-warn">Le stockage local est bloqué sur ce navigateur : exporte régulièrement une sauvegarde.</b>}
         </div>
+        {sync.status !== 'ok' && sync.status !== 'syncing' && <Btn size="sm" icon="RefreshCw" className="mt-2.5" onClick={() => retrySync()}>Réessayer la copie en ligne</Btn>}
+        <div className="text-[12.5px] text-muted leading-snug mt-2">Dernière sauvegarde exportée : <b className="text-text">{lastExport(state) ? lastExport(state) : 'jamais'}</b></div>
       </div>
 
       {view === 'menu' && (
@@ -129,7 +138,21 @@ function DataModal({ open, onClose }) {
           <Btn variant="danger" icon="Trash2" onClick={() => { if (armed) { resetAll(); setArmed(false); toast('Toutes les données ont été effacées'); onClose(); } else setArmed(true); }}>
             {armed ? 'Confirmer : tout effacer' : 'Tout effacer'}
           </Btn>
-          <div className="text-[12.5px] text-muted leading-snug">L’import remplace tout ce qui est enregistré actuellement. Exporte d’abord si tu as un doute.</div>
+          <div className="text-[12.5px] text-muted leading-snug">L’import remplace tout ce qui est enregistré actuellement. Une copie automatique est faite juste avant.</div>
+          {backups.length > 0 && (
+            <div className="hair pt-3 mt-1">
+              <div className="lbl mb-1.5">Copies automatiques sur cet appareil</div>
+              <div className="grid gap-1.5">
+                {backups.map((b) => (
+                  <div key={b.t} className="flex items-center justify-between gap-2 rounded-xl bg-raised border border-line px-3 py-2">
+                    <div className="min-w-0 text-[13px] leading-snug"><b className="block truncate">{b.label}</b><span className="text-muted">{fmtT(b.t)} · {b.weights} pesées, {b.gym} séances, {b.runs} courses</span></div>
+                    <Btn size="sm" variant={armedRestore === b.i ? 'danger' : 'default'} aria-label={armedRestore === b.i ? `Confirmer la restauration de la copie du ${fmtT(b.t)}` : `Restaurer la copie du ${fmtT(b.t)}`} onClick={() => { if (armedRestore === b.i) { const r = restoreBackup(b.i); setArmedRestore(-1); if (r.ok) { toast('Copie restaurée', 'good'); onClose(); } else toast(r.error, 'crit'); } else { setArmedRestore(b.i); setTimeout(() => setArmedRestore(-1), 4000); } }}>{armedRestore === b.i ? 'Confirmer' : 'Restaurer'}</Btn>
+                  </div>
+                ))}
+              </div>
+              <div className="text-[12px] text-muted leading-snug mt-1.5">Elles protègent contre une fausse manœuvre, pas contre la perte du téléphone : exporte aussi un fichier.</div>
+            </div>
+          )}
         </div>
       )}
       {view === 'export' && (
@@ -138,7 +161,7 @@ function DataModal({ open, onClose }) {
           <textarea readOnly className="inp py-2.5 min-h-[160px] text-[12px] font-mono" value={text} onFocus={(e) => e.target.select()} aria-label="Sauvegarde JSON" />
           <div className="grid grid-cols-2 gap-2 mt-3">
             <Btn onClick={() => setView('menu')}>Retour</Btn>
-            <Btn variant="primary" icon="Copy" onClick={async () => { (await copyText(text)) ? toast('Sauvegarde copiée', 'good') : toast('Copie impossible : sélectionne le texte', 'warn'); }}>Copier</Btn>
+            <Btn variant="primary" icon="Copy" onClick={async () => { (await copyText(text)) ? (A.setFlag('lastExport', todayISO()), toast('Sauvegarde copiée', 'good')) : toast('Copie impossible : sélectionne le texte', 'warn'); }}>Copier</Btn>
           </div>
         </div>
       )}
@@ -167,6 +190,7 @@ export default function App() {
   const go = useCallback((patch) => { setUiState((u) => ({ ...u, ...patch })); window.scrollTo({ top: 0 }); }, []);
   useEffect(() => { const { tab, trainSub, nutriSub, healthSub, budgetSub } = ui; saveUI({ tab, trainSub, nutriSub, healthSub, budgetSub }); }, [ui.tab, ui.trainSub, ui.nutriSub, ui.healthSub, ui.budgetSub]);
   useEffect(() => { startSync(); }, []);
+  useEffect(() => { const f = () => setData(true); window.addEventListener('cap72:open-data', f); return () => window.removeEventListener('cap72:open-data', f); }, []);
 
   const today = todayISO();
   const n = weekIndex(today);
