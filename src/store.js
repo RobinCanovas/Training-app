@@ -193,6 +193,7 @@ export const A = {
     return setIn(s, ['gym', date, 'ex', exId], list);
   }),
   setExSets: (date, exId, list) => put(['gym', date, 'ex', exId], list),
+  finishGym: (date, on) => patchAt(['gym', date], { finished: on ? Date.now() : undefined }),
   deleteGym: (date) => put(['gym', date], undefined),
   // Course
   setRun: (date, r) => put(['runs', date], r),

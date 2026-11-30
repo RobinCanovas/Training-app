@@ -270,6 +270,27 @@ with sync_playwright() as pw:
         page.get_by_role('button', name='Série', exact=True).first.click()
         ok('série ajoutée (1/4)', page.get_by_text('1/4', exact=True).first.is_visible())
 
+    @step('Séance : terminer, valider les séries oubliées, rouvrir')
+    def _():
+        page.get_by_role('button', name='Terminer la séance').click()
+        ok('question sur les séries non cochées', page.get_by_text('Avant de terminer').is_visible())
+        page.get_by_role('button', name='Retour au carnet').click()
+        ok('retour au carnet', page.get_by_role('button', name='Terminer la séance').is_visible())
+        page.get_by_role('button', name='Terminer la séance').click()
+        page.get_by_role('button', name='Tout valider et terminer').click()
+        page.wait_for_timeout(200)
+        ok('séance terminée', page.get_by_text('Séance terminée').first.is_visible())
+        ok('résumé : séries et kg soulevés', page.get_by_text('kg soulevés').is_visible())
+        page.wait_for_timeout(500)
+        fin = page.evaluate("JSON.parse(localStorage.getItem('cap72.v1')).state.gym['2026-12-02'].finished")
+        ok('horodatage de fin enregistré', isinstance(fin, (int, float)) and fin > 0, str(fin))
+        shot(page, '44_finished.png')
+        tab(page, 'Aujourd’hui')
+        ok('Aujourd’hui : chip Terminée', page.get_by_text('Terminée', exact=True).first.is_visible())
+        tab(page, 'Sport')
+        page.get_by_role('button', name='Rouvrir la séance').click()
+        ok('séance rouverte', page.get_by_role('button', name='Terminer la séance').is_visible())
+
     @step('Entraînement : course et plan')
     def _():
         page.get_by_role('tab', name='Course').click()

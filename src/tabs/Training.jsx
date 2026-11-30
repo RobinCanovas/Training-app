@@ -136,6 +136,17 @@ function Gym({ ui, setUi }) {
 
   const allSets = log ? Object.values(log.ex || {}).flat() : [];
   const doneSets = allSets.filter((s) => s.done).length;
+  const [asking, setAsking] = useState(false);
+  const E_ = EXERCISES;
+  const filled = (it) => (log?.ex?.[it.ex] || []).map((st, i) => ({ st, i })).filter(({ st }) => !st.done && Number.isFinite(num(st.reps)) && (E_[it.ex].bw || Number.isFinite(num(st.kg))));
+  const pending = log ? S.items.reduce((a, it) => a + filled(it).length, 0) : 0;
+  const volume = allSets.filter((s) => s.done).reduce((a, s) => a + (Number.isFinite(num(s.kg)) ? num(s.kg) : 0) * (Number.isFinite(num(s.reps)) ? num(s.reps) : 0), 0);
+  const finish = (validate) => {
+    if (validate) for (const it of S.items) for (const { i } of filled(it)) A.setSet(date, it.ex, i, { done: true });
+    A.finishGym(date, true);
+    setAsking(false);
+    toast('Séance terminée, bien joué', 'good');
+  };
 
   return (
     <div>
@@ -182,7 +193,7 @@ function Gym({ ui, setUi }) {
             <div className="px-4 py-3">
               <div className="flex items-center justify-between mb-2">
                 <div className="text-[16px] font-bold">{S.name}</div>
-                <div className="text-[13px] text-muted num"><b className="text-text text-[15px]">{doneSets}</b> / {allSets.length} séries</div>
+                <div className="text-[13px] text-muted num">{log.finished && <span className="text-good font-semibold mr-2">Terminée</span>}<b className="text-text text-[15px]">{doneSets}</b> / {allSets.length} séries</div>
               </div>
               <Meter value={doneSets} max={allSets.length} done={doneSets === allSets.length && allSets.length > 0} height={10} />
             </div>
@@ -191,6 +202,28 @@ function Gym({ ui, setUi }) {
           <Card title="Note de séance" icon="NotebookPen">
             <textarea className="inp py-2.5 min-h-[84px]" placeholder="Sensations, douleur, énergie, sommeil…" value={log.note || ''} onChange={(e) => A.patchGym(date, { note: e.target.value })} aria-label="Note de séance" />
           </Card>
+          {!log.finished && !asking && <Btn variant="primary" className="w-full mb-3" icon="Flag" onClick={() => (pending > 0 ? setAsking(true) : finish(false))}>Terminer la séance</Btn>}
+          {!log.finished && asking && (
+            <Card title="Avant de terminer" icon="ListChecks">
+              <div className="text-[14px] leading-snug mb-3"><b>{pending} série{pending > 1 ? 's' : ''}</b> {pending > 1 ? 'ne sont' : 'n’est'} pas cochée{pending > 1 ? 's' : ''}. {pending > 1 ? 'Elles ne comptent' : 'Elle ne compte'} ni pour ta progression ni pour tes charges de la prochaine séance. Si tu {pending > 1 ? 'les' : 'l’'}as faite{pending > 1 ? 's' : ''} avec les chiffres affichés, valide-{pending > 1 ? 'les' : 'la'}.</div>
+              <div className="grid gap-2">
+                <Btn variant="primary" icon="CheckCheck" onClick={() => finish(true)}>Tout valider et terminer</Btn>
+                <Btn onClick={() => finish(false)}>Terminer sans les valider</Btn>
+                <Btn variant="ghost" onClick={() => setAsking(false)}>Retour au carnet</Btn>
+              </div>
+            </Card>
+          )}
+          {log.finished && (
+            <Card title="Séance terminée" icon="Trophy" right={<Chip tone="good" icon="Check">Terminée</Chip>}>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div><div className="num text-[22px] font-bold">{doneSets}</div><div className="text-[12px] text-muted">séries</div></div>
+                <div><div className="num text-[22px] font-bold">{Math.round(volume).toLocaleString('fr-FR')}</div><div className="text-[12px] text-muted">kg soulevés</div></div>
+                <div><div className="num text-[22px] font-bold">{S.items.filter((it) => (log.ex[it.ex] || []).some((x) => x.done)).length}/{S.items.length}</div><div className="text-[12px] text-muted">exercices</div></div>
+              </div>
+              <div className="text-[12.5px] text-muted leading-snug mt-2.5">Prochain objectif : mange dans l’heure (shake ou repas), les protéines comptent. La prochaine séance partira de ces charges.</div>
+              <button type="button" className="mt-2 text-[13px] text-muted underline decoration-dotted underline-offset-2 min-h-[36px]" onClick={() => A.finishGym(date, false)}>Rouvrir la séance</button>
+            </Card>
+          )}
           <Btn variant="danger" className="w-full mb-3" icon="Trash2" onClick={() => { if (confirm) { A.deleteGym(date); setConfirm(false); toast('Séance supprimée'); } else setConfirm(true); }}>
             {confirm ? 'Confirmer la suppression de la séance' : 'Supprimer cette séance'}
           </Btn>
