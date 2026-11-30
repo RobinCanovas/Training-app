@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Card, Btn, Chip, Icon, Meter, Ring, Modal, Field, NumInput, toast, useNow, useArm, cx, fmtK } from '../ui.jsx';
-import { A, useAppState, saveFile } from '../store.js';
+import { A, useAppState, saveFile, useSync } from '../store.js';
 import { MEALS, DAY_TYPES, QUICK, RESCUE, rampFactor } from '../data/nutrition.js';
 import { FOODS, fmtQty } from '../data/foods.js';
 import { weekInfo, SESSIONS, RUN_PLAN, START_DATE, WEEKS } from '../data/program.js';
@@ -786,6 +786,23 @@ function RemindersCard({ state, date }) {
   );
 }
 
+// Rappel de sauvegarde : seulement si la copie en ligne ne fonctionne pas et que l'export date de plus de 4 jours
+function BackupBanner({ state, date }) {
+  const sync = useSync();
+  if (date !== todayISO() || sync.status === 'ok' || sync.status === 'syncing') return null;
+  const hasData = Object.keys(state.weights).length + Object.keys(state.gym).length + Object.keys(state.runs).length > 0;
+  const last = state.flags?.lastExport;
+  const age = last ? diffDays(date, last) : 99;
+  if (!hasData || age <= 4) return null;
+  return (
+    <div className="mb-3 rounded-2xl border border-warn/50 bg-warn/10 px-4 py-3 flex items-center gap-3" role="status">
+      <Icon name="ShieldAlert" size={22} className="text-warn flex-none" />
+      <div className="min-w-0 flex-1 text-[13.5px] leading-snug"><b>Tes données ne sont que sur ce téléphone.</b> <span className="text-muted">{last ? `Dernier export il y a ${age} jours.` : 'Aucun export pour le moment.'}</span></div>
+      <Btn size="sm" variant="primary" onClick={() => window.dispatchEvent(new Event('cap72:open-data'))}>Sauvegarder</Btn>
+    </div>
+  );
+}
+
 // Le soir : de quoi préparer demain (le matin, tu n'as ni le temps ni l'énergie de réfléchir)
 function TomorrowCard({ state, date }) {
   const now = useNow(60000);
@@ -953,6 +970,7 @@ export default function Today({ go }) {
       <NightBanner back={back} setBack={setBack} />
       <DayNav date={date} back={back} setBack={setBack} />
       <NowCard state={state} date={date} go={go} />
+      <BackupBanner state={state} date={date} />
       <RemindersCard state={state} date={date} />
       <WeightHero state={state} date={date} />
       <DayFlow state={state} date={date} />

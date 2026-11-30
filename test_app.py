@@ -653,6 +653,38 @@ with sync_playwright() as pw:
         ok('fichier téléchargé', di.value.suggested_filename == 'cap72-alarmes.ics', di.value.suggested_filename)
     ctx9.close()
 
+    # ───────────── Parcours 10 : sauvegarde (copies automatiques, rappel, restauration) ─────────────
+    ctx10, page10 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed)
+    page10.add_init_script('delete window.claude;')
+    page10.goto('https://app.test/')
+    page10.wait_for_selector('.app-header')
+
+    @step('Sauvegarde : rappel, export, copies automatiques et restauration')
+    def _():
+        ok('rappel : données seulement sur ce téléphone', page10.get_by_text('Tes données ne sont que sur ce téléphone.').is_visible())
+        page10.get_by_role('button', name='Sauvegarder').click()
+        ok('explication hors copie en ligne', page10.get_by_text(re.compile('Cette page n’a pas accès à la copie en ligne')).is_visible())
+        ok('copie automatique au lancement listée', page10.get_by_text('Au lancement').first.is_visible())
+        with page10.expect_download(timeout=5000) as dx:
+            page10.get_by_role('button', name='Exporter (JSON)').click()
+        ok('export téléchargé', dx.value.suggested_filename.startswith('cap72-sauvegarde-'))
+        ok('dernier export noté', page10.get_by_text('jamais').count() == 0)
+        page10.get_by_role('button', name='Fermer').last.click()
+        ok('le rappel disparaît après l’export', page10.get_by_text('Tes données ne sont que sur ce téléphone.').count() == 0)
+        # on efface tout, puis on retrouve ses données grâce à la copie automatique
+        page10.get_by_label('Mes données : sauvegarde et synchronisation').click()
+        page10.get_by_role('button', name='Tout effacer').click()
+        page10.get_by_role('button', name='Confirmer : tout effacer').click()
+        page10.wait_for_timeout(300)
+        page10.get_by_label('Mes données : sauvegarde et synchronisation').click()
+        ok('copie automatique toujours proposée après l’effacement', page10.get_by_text('Au lancement').first.is_visible())
+        page10.get_by_role('button', name=re.compile('^Restaurer la copie')).first.click()
+        page10.get_by_role('button', name=re.compile('^Confirmer la restauration')).first.click()
+        page10.wait_for_timeout(300)
+        n = page10.evaluate("Object.keys(JSON.parse(localStorage.getItem('cap72.v1')).state.weights).length")
+        ok('pesées retrouvées après restauration', n > 10, str(n))
+    ctx10.close()
+
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
     page4.wait_for_selector('.app-header')
