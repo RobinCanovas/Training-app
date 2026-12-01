@@ -272,7 +272,7 @@ function Run() {
   const n = clampWeek(weekIndex(today));
   const plan = RUN_PLAN[n - 1];
   const pace = parsePace(state.settings.pace);
-  const dateB = addDays(weekStart(n), 2), dateA = addDays(weekStart(n), 6);
+  const dateA = addDays(weekStart(n), 1), dateB = addDays(weekStart(n), 4); // mardi et vendredi (semaine du lundi au dimanche)
   const sch = scheduleFor(today);
   const [form, setForm] = useState(() => emptyRun(today, sch?.type === 'run' ? sch.id : 'A'));
   const set = (p) => setForm((f) => ({ ...f, ...p }));
@@ -357,9 +357,9 @@ function Run() {
         <div className="text-[13.5px] font-semibold">Semaine {n} · {fmtKm(plan.km)} km prévus</div>
         <Chip>{weekInfo(n).deload ? 'Décharge' : weekInfo(n).name}</Chip>
       </div>
-      <PlannedRun r={plan.B} date={dateB} pace={pace} done={!!state.runs[dateB]} onUse={() => useRun('B', dateB)} />
       <PlannedRun r={plan.A} date={dateA} pace={pace} done={!!state.runs[dateA]} onUse={() => useRun('A', dateA)} />
-      <div className="text-[12px] text-muted mb-3 leading-snug px-0.5">Durées estimées à {state.settings.pace} /km (réglable dans les réglages). L’ordre dans la semaine : vendredi, puis mardi, la semaine de programme commence le mercredi.</div>
+      <PlannedRun r={plan.B} date={dateB} pace={pace} done={!!state.runs[dateB]} onUse={() => useRun('B', dateB)} />
+      <div className="text-[12px] text-muted mb-3 leading-snug px-0.5">Durées estimées à {state.settings.pace} /km (réglable dans les réglages). Les courses sont prévues le mardi et le vendredi ; la semaine de programme va du lundi au dimanche.</div>
 
       <div id="run-form" />
       <Card title="Enregistrer une course" icon="PenLine">
@@ -545,7 +545,9 @@ function Plan() {
 }
 
 export default function Training({ ui, setUi }) {
-  const sub = ui.trainSub || 'gym';
+  const state = useAppState();
+  const todaySch = scheduleOn(state, todayISO());
+  const sub = ui.trainSub || (todaySch && todaySch.type === 'run' ? 'run' : 'gym');
   return (
     <div>
       <Segmented className="mb-3" options={[{ id: 'gym', label: 'Salle' }, { id: 'run', label: 'Course' }, { id: 'plan', label: 'Plan 18 sem.' }]} value={sub} onChange={(v) => setUi({ trainSub: v })} />

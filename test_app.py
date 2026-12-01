@@ -466,6 +466,8 @@ with sync_playwright() as pw:
     @step('Historique : suggestion de charge')
     def _():
         tab(page3, 'Sport')
+        ok('vendredi (jour de course) : le Sport s’ouvre sur Course', page3.get_by_role('tab', name='Course', exact=True).get_attribute('aria-selected') == 'true')
+        page3.get_by_role('tab', name='Salle', exact=True).click()
         page3.get_by_role('tab', name='Bas', exact=True).click()
         page3.get_by_role('button', name='Démarrer la séance').click()
         txt = page3.locator('main').inner_text()
@@ -713,6 +715,23 @@ with sync_playwright() as pw:
         n = page10.evaluate("Object.keys(JSON.parse(localStorage.getItem('cap72.v1')).state.weights).length")
         ok('pesées retrouvées après restauration', n > 10, str(n))
     ctx10.close()
+
+    # ───────────── Parcours 11 : mardi 1er décembre, jour de course (semaine du lundi) ─────────────
+    ctx11, page11 = make_context(browser, datetime.datetime(2026, 12, 1, 11, 11, 0))
+    page11.goto('https://app.test/')
+    page11.wait_for_selector('.app-header')
+
+    @step('Mardi : la course A est visible dans Sport → Course, avec les bonnes dates')
+    def _():
+        tab(page11, 'Sport')
+        ok('Sport s’ouvre sur Course un jour de course', page11.get_by_role('tab', name='Course', exact=True).get_attribute('aria-selected') == 'true')
+        txt = page11.locator('main').inner_text()
+        ok('course A le mardi 1 déc.', 'Mardi 1 déc. · Endurance Zone 2' in txt, txt[:300])
+        ok('course B le vendredi 4 déc.', 'Vendredi 4 déc.' in txt)
+        ok('A avant B', txt.index('Mardi 1 déc.') < txt.index('Vendredi 4 déc.'))
+        ok('plus de mention de la semaine du mercredi', 'commence le mercredi' not in txt)
+        shot(page11, '53_run_tab.png')
+    ctx11.close()
 
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
