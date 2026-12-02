@@ -7,10 +7,10 @@ src = (root / 'dist' / 'test.html').read_text(encoding='utf-8')
 
 old_head = '</head><body><title>Cap 72 kg</title>\n'
 assert old_head in src, "structure de dist/test.html inattendue"
-head = '''<title>Cap 72 kg</title>
+head = '''<title>Training App</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Cap 72 kg">
+<meta name="apple-mobile-web-app-title" content="Training">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">

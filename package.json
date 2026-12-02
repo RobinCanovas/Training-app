@@ -1,7 +1,7 @@
 {
   "name": "cap72",
   "version": "1.0.0",
-  "description": "Suivi de prise de masse 65 → 72 kg",
+  "description": "Application web d'entraînement : musculation, course, nutrition et suivi de progression",
   "main": "index.js",
   "scripts": {
     "build": "node build.mjs"

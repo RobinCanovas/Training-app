@@ -1,6 +1,6 @@
 # Training App
 
-A mobile-first web app to run an 18-week lean-bulk program (65 → 72 kg): meals and calories, strength and running logs, shopping lists, health tracking, statistics and a budget. Everything runs in the browser, in French.
+A mobile-first progressive web app to plan and track strength training, running and nutrition over a structured multi-week program, with progression suggestions, adaptive calorie targets, statistics and automatic backups. Everything runs in the browser, in French: no server, no account.
 
 **Live demo:** https://robincanovas.github.io/Training-app/ (on iPhone: Safari → Share → *Add to Home Screen*)
 
@@ -13,13 +13,15 @@ A mobile-first web app to run an 18-week lean-bulk program (65 → 72 kg): meals
 
 ## Features
 
-- **Today** – meal checklist with late-meal alerts, hydration, creatine, daily weigh-in, "how I feel" check-in, and a day navigator to fill in past days.
-- **Calories** – edit the real calories of any planned meal or log a free meal (macros are estimated from the plan's split). Enter only your steps: active calories are estimated from height and weight, then calibrated on your own data, and the daily target adapts.
-- **Sport** – gym log with double-progression suggestions and a rest timer, run log (pace, elevation, heart rate, calories), paste a Strava-style summary or import a CSV/JSON, and an 18-week plan.
+- **Today** – a "now" card with the next thing to do, meal checklist with late-meal alerts, hydration, daily weigh-in, "how I feel" check-in, weekly goals and streak, and a day navigator to fill in past days.
+- **Training** – gym log with double-progression suggestions, a rest timer and a "finish session" summary; run log (pace, elevation, heart rate, calories); paste a Strava-style summary or import a CSV/JSON; a multi-week plan in three phases (foundations, overload, intensification).
+- **Calories** – edit the real calories of any planned meal or log a free meal. Enter only your steps: active calories are estimated from height and weight, then calibrated on your own data, and the daily target adapts.
 - **Nutrition** – day types, quick recipes, a weekly shopping-list generator and meal alarms (exportable as an `.ics` calendar file).
 - **Health** – equipment checklist, blood-test tracker (baseline vs week 12), body measurements every 4 weeks.
 - **Stats** – weight trend against the target curve, lifts, weekly kilometres, pace per run, and a weekly review with coaching rules.
 - **Budget** – prices for gear and food, expense log, monthly cap, planned vs actual spending, CSV export.
+- **Data safety** – JSON export/import and automatic local backups with one-tap restore.
+- **Installable** – web app manifest, home-screen icon, offline support through a service worker, and iPhone safe-area handling.
 
 ## Technical notes
 

@@ -1,7 +1,7 @@
 {
-  "name": "Cap 72 kg",
-  "short_name": "Cap 72 kg",
-  "description": "Suivi de prise de masse : repas, séances, course, pesées.",
+  "name": "Training App",
+  "short_name": "Training",
+  "description": "Suivi d'entraînement : séances de salle, course, nutrition et progression.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
