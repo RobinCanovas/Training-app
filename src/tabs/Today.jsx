@@ -152,12 +152,28 @@ function TodayPlan({ state, date, go }) {
       </Card>
     );
   }
+  const extraLog = state.gym[date];
+  if (extraLog && SESSIONS[extraLog.s]) {
+    const xs = SESSIONS[extraLog.s];
+    const xdone = Object.values(extraLog.ex || {}).some((l) => l.some((x) => x.done));
+    return (
+      <Card title={isToday ? 'Séance ajoutée aujourd’hui' : `Séance ajoutée · ${fmtShort(date)}`} icon="Dumbbell" right={extraLog.finished ? <Chip tone="good" icon="Check">Terminée</Chip> : xdone ? <Chip tone="good" icon="Check">Commencée</Chip> : <Chip>{xs.duration}</Chip>}>
+        <div className="text-[12.5px] font-semibold text-muted">Hors programme · {sch.type === 'rest' ? 'jour de repos' : 'jour sans salle'}</div>
+        <div className="text-[20px] font-bold leading-tight">{xs.name}</div>
+        <div className="text-[14px] text-muted mt-0.5">{xs.items.length} exercices · {xs.focus}</div>
+        {isToday
+          ? <Btn variant="primary" className="w-full mt-3" icon="Play" onClick={() => go({ tab: 'train', trainSub: 'gym', session: xs.id })}>{extraLog.finished ? 'Voir le résumé' : 'Reprendre le carnet'}</Btn>
+          : <div className="text-[12.5px] text-muted mt-2 leading-snug">Pour la modifier, ouvre l’onglet Sport et choisis la date.</div>}
+      </Card>
+    );
+  }
   if (sch.skipped) {
     return (
       <Card title={title} icon="BedDouble" right={<Chip tone="warn" icon="CalendarX">Séance retirée</Chip>}>
         <div className="text-[20px] font-bold leading-tight">{SESSIONS[sch.skipped.id].name} : retirée</div>
         <div className="text-[14px] text-muted mt-1 leading-snug">Pas de salle {whenLabel(date)}. La séance n’est pas rattrapée toute seule : pour la faire un autre jour, ouvre l’onglet Sport et choisis la date. Repas, shake et eau comptent comme d’habitude.</div>
         <Btn className="w-full mt-3" icon="Undo2" onClick={() => { A.skipGym(date, false); toast('Séance remise au programme', 'good'); }}>Remettre la séance</Btn>
+        {isToday && <Btn className="w-full mt-2" icon="Dumbbell" onClick={() => go({ tab: 'train', trainSub: 'gym' })}>Ajouter une autre séance aujourd’hui</Btn>}
       </Card>
     );
   }
@@ -165,6 +181,7 @@ function TodayPlan({ state, date, go }) {
     <Card title={title} icon="BedDouble">
       <div className="text-[20px] font-bold leading-tight">{sch.label}</div>
       <div className="text-[14px] text-muted mt-1">{sch.hint}</div>
+      {isToday && <Btn className="w-full mt-3" icon="Dumbbell" onClick={() => go({ tab: 'train', trainSub: 'gym' })}>Ajouter une séance de salle aujourd’hui</Btn>}
     </Card>
   );
 }
