@@ -306,7 +306,15 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     oil: { n: "Huile d’olive", u: "g", m: [900, 0, 0, 100], cat: "Épicerie", pack: [690, "bouteille de 75 cl"] },
     tomato: { n: "Coulis de tomate", u: "g", m: [35, 1.5, 6, 0.5], cat: "Épicerie", pack: [500, "brique de 500 g"] },
     oj: { n: "Jus d’orange (pur jus)", u: "ml", m: [45, 0.7, 10, 0.2], cat: "Boissons", pack: [1e3, "brique de 1 L"] },
-    whey: { n: "Whey (poudre)", u: "g", m: [380, 78, 6, 6], cat: "Compléments", pack: [2e3, "sac de 2 kg"] }
+    whey: { n: "Whey (poudre)", u: "g", m: [380, 78, 6, 6], cat: "Compléments", pack: [2e3, "sac de 2 kg"] },
+    // Aliments des raccourcis de saisie rapide (jamais dans la liste de courses)
+    thigh: { n: "Cuisse de poulet rôtie (chair + peau)", u: "g", m: [235, 25, 0, 15], cat: "Viandes, poissons, œufs", pack: [1e3, "barquette de 1 kg"] },
+    chickenc: { n: "Poulet cuit (blanc)", u: "g", m: [165, 31, 0, 3.6], cat: "Viandes, poissons, œufs", pack: [1e3, "barquette de 1 kg"] },
+    ham: { n: "Jambon blanc", u: "g", m: [110, 18, 1, 3.5], cat: "Viandes, poissons, œufs", pack: [160, "paquet de 4 tranches"] },
+    pastacooked: { n: "Pâtes cuites", u: "g", m: [158, 5.8, 31, 0.9], cat: "Féculents", pack: [250, "portion de 250 g"] },
+    ricecake: { n: "Galettes de riz", u: "g", m: [385, 8, 81, 3], cat: "Féculents", pack: [130, "paquet"] },
+    clem: { n: "Clémentines", u: "g", m: [47, 0.8, 11, 0.2], cat: "Fruits & légumes", piece: [70, "clémentine"], pack: [70, "clémentine"] },
+    darkchoc: { n: "Chocolat noir 70 %", u: "g", m: [570, 8, 33, 42], cat: "Épicerie", pack: [100, "tablette de 100 g"] }
   };
   var CAT_ORDER = ["Féculents", "Viandes, poissons, œufs", "Produits laitiers", "Fruits & légumes", "Épicerie", "Boissons", "Compléments"];
   function macrosOf(items) {
@@ -520,15 +528,40 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     }
   ];
   for (const r of RECIPES) r.macros = macrosOf(r.items);
+  var QUICK_GROUPS = ["Protéines", "Féculents", "Fruits et noix", "Plaisir", "Boissons", "Repas"];
   var QUICK = [
-    { id: "q-banana", label: "Banane", items: [["banana", 120]] },
-    { id: "q-milk", label: "Lait entier 500 ml", items: [["milk", 500]] },
-    { id: "q-skyr", label: "Skyr 150 g + miel", items: [["skyr", 150], ["honey", 15]] },
-    { id: "q-nuts", label: "Poignée de noix 40 g", items: [["nuts", 40]] },
-    { id: "q-dates", label: "4 dattes (≈ 90 g)", items: [["dates", 90]] },
-    { id: "q-oj", label: "Jus d’orange 250 ml", items: [["oj", 250]] },
-    { id: "q-pbtoast", label: "2 tartines beurre de cacahuète + miel", items: [["bread", 80], ["pb", 25], ["honey", 15]] },
-    { id: "q-shake", label: "Shake Liquid Mass en plus", items: MEALS.shake.items }
+    // Protéines
+    { id: "q-eggs2", group: "Protéines", label: "2 œufs durs", items: [["egg", 110]] },
+    { id: "q-omelet", group: "Protéines", label: "Omelette 3 œufs (1 c. à café d’huile)", items: [["egg", 165], ["oil", 5]] },
+    { id: "q-thigh", group: "Protéines", label: "Cuisse de poulet rôtie (≈ 130 g)", items: [["thigh", 130]] },
+    { id: "q-chicken", group: "Protéines", label: "Poulet cuit 150 g", items: [["chickenc", 150]] },
+    { id: "q-tuna", group: "Protéines", label: "Thon au naturel (1 boîte)", items: [["tuna", 112]] },
+    { id: "q-ham", group: "Protéines", label: "Jambon blanc 2 tranches", items: [["ham", 80]] },
+    { id: "q-skyr", group: "Protéines", label: "Skyr 150 g + miel", items: [["skyr", 150], ["honey", 15]] },
+    { id: "q-whey", group: "Protéines", label: "Whey 30 g dans de l’eau", items: [["whey", 30]] },
+    // Féculents
+    { id: "q-rice", group: "Féculents", label: "Riz cuit 250 g", items: [["ricecooked", 250]] },
+    { id: "q-pasta", group: "Féculents", label: "Pâtes cuites 250 g", items: [["pastacooked", 250]] },
+    { id: "q-bread", group: "Féculents", label: "Pain 80 g (2 tranches)", items: [["bread", 80]] },
+    { id: "q-oatbowl", group: "Féculents", label: "Bol d’avoine (60 g + lait 300 ml)", items: [["oats", 60], ["milk", 300]] },
+    { id: "q-ricecake", group: "Féculents", label: "3 galettes de riz + miel", items: [["ricecake", 30], ["honey", 15]] },
+    { id: "q-pbtoast", group: "Féculents", label: "2 tartines beurre de cacahuète + miel", items: [["bread", 80], ["pb", 25], ["honey", 15]] },
+    // Fruits et noix
+    { id: "q-banana", group: "Fruits et noix", label: "Banane", items: [["banana", 120]] },
+    { id: "q-clem", group: "Fruits et noix", label: "2 clémentines", items: [["clem", 140]] },
+    { id: "q-apple", group: "Fruits et noix", label: "Pomme", items: [["apple", 150]] },
+    { id: "q-dates", group: "Fruits et noix", label: "4 dattes (≈ 90 g)", items: [["dates", 90]] },
+    { id: "q-nuts", group: "Fruits et noix", label: "Poignée de noix 40 g", items: [["nuts", 40]] },
+    // Plaisir
+    { id: "q-choc2", group: "Plaisir", label: "Chocolat noir 2 carreaux (≈ 15 g)", items: [["darkchoc", 15]] },
+    { id: "q-choc4", group: "Plaisir", label: "Chocolat noir 4 carreaux (≈ 30 g)", items: [["darkchoc", 30]] },
+    { id: "q-pbspoon", group: "Plaisir", label: "Beurre de cacahuète 1 c. à soupe", items: [["pb", 16]] },
+    // Boissons
+    { id: "q-milk", group: "Boissons", label: "Lait entier 500 ml", items: [["milk", 500]] },
+    { id: "q-milk25", group: "Boissons", label: "Lait entier 250 ml", items: [["milk", 250]] },
+    { id: "q-oj", group: "Boissons", label: "Jus d’orange 250 ml", items: [["oj", 250]] },
+    // Repas
+    { id: "q-shake", group: "Repas", label: "Shake Liquid Mass en plus", items: MEALS.shake.items }
   ].map((q) => ({ ...q, macros: macrosOf(q.items) }));
   var ALARM_DAYS = { all: "Tous les jours", std: "Lun, mer, jeu, sam, dim", run: "Mar, ven" };
   function buildAlarms(times) {
@@ -2083,24 +2116,25 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     const minReps = Math.min(...atTop.map((s) => num(s.reps) || 0));
     return { kg: top, text: `Reste à ${top} kg et vise ${Math.min(minReps + 1, hi)}+ reps par série (haut de fourchette : ${hi}).` };
   }
-  function keyLiftSeries(state2) {
-    const best = {};
+  function keyLiftSessions(state2) {
+    const rows = [];
     for (const [d, g] of Object.entries(state2.gym)) {
       const n = weekIndex(d);
       if (n < 1 || n > WEEKS) continue;
+      const row = { date: d, week: n };
+      let any = false;
       for (const lift of KEY_LIFTS) {
-        const sets = g.ex?.[lift.id];
-        if (!sets) continue;
-        for (const s of sets) {
-          const kg = num(s.kg);
-          if (s.done && Number.isFinite(kg) && kg > 0) {
-            const k = `${lift.id}:${n}`;
-            if (!best[k] || kg > best[k]) best[k] = kg;
-          }
+        let top = null;
+        for (const st of g.ex?.[lift.id] || []) {
+          const kg = num(st.kg);
+          if (st.done && Number.isFinite(kg) && kg > 0 && (top === null || kg > top)) top = kg;
         }
+        row[lift.id] = top;
+        if (top !== null) any = true;
       }
+      if (any) rows.push(row);
     }
-    return best;
+    return rows.sort((a, b) => a.date < b.date ? -1 : 1);
   }
   function runKmByWeek(state2) {
     const acc = {};
@@ -2316,13 +2350,19 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
       const done = state2.runs[date];
       return /* @__PURE__ */ React.createElement(Card, { title, icon: "Footprints", right: done ? /* @__PURE__ */ React.createElement(Chip, { tone: "good", icon: "Check" }, "Faite") : /* @__PURE__ */ React.createElement(Chip, null, String(r.km).replace(".", ","), " km") }, /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] font-semibold text-muted" }, r.name, " · ", sch.where), /* @__PURE__ */ React.createElement("div", { className: "text-[20px] font-bold leading-tight" }, r.title), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-muted mt-1 leading-snug" }, r.detail), /* @__PURE__ */ React.createElement(Btn, { variant: "primary", className: "w-full mt-3", icon: "Play", onClick: () => go({ tab: "train", trainSub: "run" }) }, "Voir et enregistrer la course"));
     }
+    const extraLog = state2.gym[date];
+    if (extraLog && SESSIONS[extraLog.s]) {
+      const xs = SESSIONS[extraLog.s];
+      const xdone = Object.values(extraLog.ex || {}).some((l) => l.some((x) => x.done));
+      return /* @__PURE__ */ React.createElement(Card, { title: isToday ? "Séance ajoutée aujourd’hui" : `Séance ajoutée · ${fmtShort(date)}`, icon: "Dumbbell", right: extraLog.finished ? /* @__PURE__ */ React.createElement(Chip, { tone: "good", icon: "Check" }, "Terminée") : xdone ? /* @__PURE__ */ React.createElement(Chip, { tone: "good", icon: "Check" }, "Commencée") : /* @__PURE__ */ React.createElement(Chip, null, xs.duration) }, /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] font-semibold text-muted" }, "Hors programme · ", sch.type === "rest" ? "jour de repos" : "jour sans salle"), /* @__PURE__ */ React.createElement("div", { className: "text-[20px] font-bold leading-tight" }, xs.name), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-muted mt-0.5" }, xs.items.length, " exercices · ", xs.focus), isToday ? /* @__PURE__ */ React.createElement(Btn, { variant: "primary", className: "w-full mt-3", icon: "Play", onClick: () => go({ tab: "train", trainSub: "gym", session: xs.id }) }, extraLog.finished ? "Voir le résumé" : "Reprendre le carnet") : /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-muted mt-2 leading-snug" }, "Pour la modifier, ouvre l’onglet Sport et choisis la date."));
+    }
     if (sch.skipped) {
       return /* @__PURE__ */ React.createElement(Card, { title, icon: "BedDouble", right: /* @__PURE__ */ React.createElement(Chip, { tone: "warn", icon: "CalendarX" }, "Séance retirée") }, /* @__PURE__ */ React.createElement("div", { className: "text-[20px] font-bold leading-tight" }, SESSIONS[sch.skipped.id].name, " : retirée"), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-muted mt-1 leading-snug" }, "Pas de salle ", whenLabel(date), ". La séance n’est pas rattrapée toute seule : pour la faire un autre jour, ouvre l’onglet Sport et choisis la date. Repas, shake et eau comptent comme d’habitude."), /* @__PURE__ */ React.createElement(Btn, { className: "w-full mt-3", icon: "Undo2", onClick: () => {
         A.skipGym(date, false);
         toast("Séance remise au programme", "good");
-      } }, "Remettre la séance"));
+      } }, "Remettre la séance"), isToday && /* @__PURE__ */ React.createElement(Btn, { className: "w-full mt-2", icon: "Dumbbell", onClick: () => go({ tab: "train", trainSub: "gym" }) }, "Ajouter une autre séance aujourd’hui"));
     }
-    return /* @__PURE__ */ React.createElement(Card, { title, icon: "BedDouble" }, /* @__PURE__ */ React.createElement("div", { className: "text-[20px] font-bold leading-tight" }, sch.label), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-muted mt-1" }, sch.hint));
+    return /* @__PURE__ */ React.createElement(Card, { title, icon: "BedDouble" }, /* @__PURE__ */ React.createElement("div", { className: "text-[20px] font-bold leading-tight" }, sch.label), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-muted mt-1" }, sch.hint), isToday && /* @__PURE__ */ React.createElement(Btn, { className: "w-full mt-3", icon: "Dumbbell", onClick: () => go({ tab: "train", trainSub: "gym" }) }, "Ajouter une séance de salle aujourd’hui"));
   }
   function SundayCard({ go, state: state2 }) {
     const ms = measureStatus(state2.body, todayISO());
@@ -2428,9 +2468,27 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     const T2 = targetsFor(state2, date);
     const C2 = consumedFor(state2, date);
     const extras = state2.days[date]?.extras || [];
-    return /* @__PURE__ */ React.createElement(Card, { title: "Restants du jour", icon: "Target", right: /* @__PURE__ */ React.createElement(Btn, { size: "sm", icon: "Plus", onClick: onQuick }, "Ajout") }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-3.5" }, /* @__PURE__ */ React.createElement(KcalRing, { got: C2.k, target: T2.kcal }), /* @__PURE__ */ React.createElement(Remaining, { label: "Protéines", unit: "g", got: C2.p, target: T2.p, minimum: true }), /* @__PURE__ */ React.createElement(Remaining, { label: "Glucides", unit: "g", got: C2.c, target: T2.c, minimum: true }), /* @__PURE__ */ React.createElement(Remaining, { label: "Lipides", unit: "g", got: C2.f, target: T2.f })), T2.ramp > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 rounded-xl bg-raised border border-line px-3 py-2 text-[13px] leading-snug text-muted" }, /* @__PURE__ */ React.createElement("b", { className: "text-text" }, "Montée progressive :"), " shake à ", Math.round(rampFactor(weekIndex(date)) * 100), " % cette semaine, la cible monte toute seule jusqu’à la dose pleine. Aujourd’hui ", fmtK(T2.kcal), " kcal au lieu de ", fmtK(T2.kcal + T2.ramp), "."), extras.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 hair pt-2.5" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-1.5" }, "Ajouts du jour"), extras.map((e, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "flex items-center justify-between gap-2 py-1 text-[14px]" }, /* @__PURE__ */ React.createElement("span", { className: "min-w-0 truncate" }, e.label, e.est && /* @__PURE__ */ React.createElement("span", { className: "text-muted text-[12px]" }, " · macros estimées")), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2 text-muted num flex-none" }, e.k, " kcal", /* @__PURE__ */ React.createElement("button", { type: "button", "aria-label": `Retirer ${e.label}`, onClick: () => A.removeExtra(date, i), className: "w-8 h-8 rounded-lg inline-flex items-center justify-center bg-raised" }, /* @__PURE__ */ React.createElement(Icon, { name: "X", size: 14 })))))));
+    return /* @__PURE__ */ React.createElement(Card, { title: "Restants du jour", icon: "Target", right: /* @__PURE__ */ React.createElement(Btn, { size: "sm", icon: "Plus", onClick: onQuick }, "Ajouter") }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-3.5" }, /* @__PURE__ */ React.createElement(KcalRing, { got: C2.k, target: T2.kcal }), /* @__PURE__ */ React.createElement(Remaining, { label: "Protéines", unit: "g", got: C2.p, target: T2.p, minimum: true }), /* @__PURE__ */ React.createElement(Remaining, { label: "Glucides", unit: "g", got: C2.c, target: T2.c, minimum: true }), /* @__PURE__ */ React.createElement(Remaining, { label: "Lipides", unit: "g", got: C2.f, target: T2.f })), T2.ramp > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 rounded-xl bg-raised border border-line px-3 py-2 text-[13px] leading-snug text-muted" }, /* @__PURE__ */ React.createElement("b", { className: "text-text" }, "Montée progressive :"), " shake à ", Math.round(rampFactor(weekIndex(date)) * 100), " % cette semaine, la cible monte toute seule jusqu’à la dose pleine. Aujourd’hui ", fmtK(T2.kcal), " kcal au lieu de ", fmtK(T2.kcal + T2.ramp), "."), extras.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 hair pt-2.5" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-1.5" }, "Ajouts du jour"), extras.map((e, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "flex items-center justify-between gap-2 py-1 text-[14px]" }, /* @__PURE__ */ React.createElement("span", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "block truncate" }, e.label, e.est && /* @__PURE__ */ React.createElement("span", { className: "text-muted text-[12px]" }, " · macros estimées")), /* @__PURE__ */ React.createElement("span", { className: "block text-[12px] text-muted num" }, e.p, " g P · ", e.c, " g G · ", e.f, " g L")), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2 text-muted num flex-none" }, e.k, " kcal", /* @__PURE__ */ React.createElement("button", { type: "button", "aria-label": `Retirer ${e.label}`, onClick: () => A.removeExtra(date, i), className: "w-8 h-8 rounded-lg inline-flex items-center justify-center bg-raised" }, /* @__PURE__ */ React.createElement(Icon, { name: "X", size: 14 })))))));
+  }
+  var normTxt = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").toLowerCase();
+  function recentExtras(state2, max = 6) {
+    const seen = /* @__PURE__ */ new Set();
+    const out = [];
+    for (const d of Object.keys(state2.days).sort().reverse()) {
+      const list = state2.days[d]?.extras || [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i];
+        if (!e || !(e.k > 0) || seen.has(e.label)) continue;
+        seen.add(e.label);
+        out.push(e);
+        if (out.length >= max) return out;
+      }
+    }
+    return out;
   }
   function QuickAddModal({ open, onClose, date }) {
+    const state2 = useAppState();
+    const [search, setSearch] = useState("");
     const [label, setLabel] = useState("");
     const [k, setK] = useState("");
     const [p, setP] = useState("");
@@ -2443,6 +2501,7 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     const add = (e) => {
       A.addExtra(date, e);
       toast(`Ajouté : ${e.label}`, "good");
+      setSearch("");
       onClose();
     };
     const custom = () => {
@@ -2458,7 +2517,14 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
       setC("");
       setF("");
     };
-    return /* @__PURE__ */ React.createElement(Modal, { open, onClose, title: "Saisir des calories" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-2" }, "Saisie libre"), /* @__PURE__ */ React.createElement("input", { className: "inp mb-2", placeholder: "Nom (ex. kebab, barre protéinée)", value: label, onChange: (e) => setLabel(e.target.value), "aria-label": "Nom de l’ajout" }), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-4 gap-2" }, /* @__PURE__ */ React.createElement(NumInput, { value: k, onChange: setK, placeholder: "kcal", ariaLabel: "Calories" }), /* @__PURE__ */ React.createElement(NumInput, { value: p, onChange: setP, placeholder: est ? `${est.p} P` : "P g", ariaLabel: "Protéines" }), /* @__PURE__ */ React.createElement(NumInput, { value: c, onChange: setC, placeholder: est ? `${est.c} G` : "G g", ariaLabel: "Glucides" }), /* @__PURE__ */ React.createElement(NumInput, { value: f, onChange: setF, placeholder: est ? `${est.f} L` : "L g", ariaLabel: "Lipides" })), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-muted mt-1.5 leading-snug" }, "Seules les calories sont obligatoires. Sans protéines, glucides et lipides, l’appli les estime avec la répartition de ton plan (", shares.p, " % P · ", shares.c, " % G · ", shares.f, " % L) et le marque « estimé »."), /* @__PURE__ */ React.createElement(Btn, { variant: "primary", className: "w-full mt-3", icon: "Plus", onClick: custom }, "Ajouter à ma journée")), /* @__PURE__ */ React.createElement("div", { className: "hair mt-4 pt-4" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-2" }, "Raccourcis"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, QUICK.map((q) => /* @__PURE__ */ React.createElement("button", { key: q.id, type: "button", onClick: () => add({ label: q.label, ...q.macros }), className: "flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left" }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-[14.5px]" }, q.label), /* @__PURE__ */ React.createElement("span", { className: "text-[13px] text-muted num flex-none" }, q.macros.k, " kcal · ", q.macros.p, " g P"))))));
+    const recents = recentExtras(state2);
+    const needle = normTxt(search.trim());
+    const shown = needle ? QUICK.filter((q) => normTxt(q.label).includes(needle)) : QUICK;
+    return /* @__PURE__ */ React.createElement(Modal, { open, onClose, title: "Ajouter ce que j’ai mangé" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-2" }, "Saisie libre"), /* @__PURE__ */ React.createElement("input", { className: "inp mb-2", placeholder: "Nom (ex. kebab, barre protéinée)", value: label, onChange: (e) => setLabel(e.target.value), "aria-label": "Nom de l’ajout" }), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-4 gap-2" }, /* @__PURE__ */ React.createElement(NumInput, { value: k, onChange: setK, placeholder: "kcal", ariaLabel: "Calories" }), /* @__PURE__ */ React.createElement(NumInput, { value: p, onChange: setP, placeholder: est ? `${est.p} P` : "P g", ariaLabel: "Protéines" }), /* @__PURE__ */ React.createElement(NumInput, { value: c, onChange: setC, placeholder: est ? `${est.c} G` : "G g", ariaLabel: "Glucides" }), /* @__PURE__ */ React.createElement(NumInput, { value: f, onChange: setF, placeholder: est ? `${est.f} L` : "L g", ariaLabel: "Lipides" })), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-muted mt-1.5 leading-snug" }, "Seules les calories sont obligatoires. Sans protéines, glucides et lipides, l’appli les estime avec la répartition de ton plan (", shares.p, " % P · ", shares.c, " % G · ", shares.f, " % L) et le marque « estimé »."), /* @__PURE__ */ React.createElement(Btn, { variant: "primary", className: "w-full mt-3", icon: "Plus", onClick: custom }, "Ajouter à ma journée")), recents.length > 0 && !search.trim() && /* @__PURE__ */ React.createElement("div", { className: "hair mt-4 pt-4" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-2" }, "Récents"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, recents.map((e) => /* @__PURE__ */ React.createElement("button", { key: e.label, type: "button", onClick: () => add({ label: e.label, k: e.k, p: e.p, c: e.c, f: e.f, ...e.est ? { est: true } : {} }), className: "flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left" }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-[14.5px] min-w-0 truncate" }, e.label), /* @__PURE__ */ React.createElement("span", { className: "text-[13px] text-muted num flex-none" }, e.k, " kcal · ", e.p, " g P"))))), /* @__PURE__ */ React.createElement("div", { className: "hair mt-4 pt-4" }, /* @__PURE__ */ React.createElement("div", { className: "lbl mb-2" }, "Raccourcis"), /* @__PURE__ */ React.createElement("input", { className: "inp mb-3", type: "search", placeholder: "Chercher (œuf, riz, chocolat…)", value: search, onChange: (e) => setSearch(e.target.value), "aria-label": "Chercher un raccourci" }), search.trim() && shown.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "text-[13.5px] text-muted leading-snug" }, "Aucun raccourci pour « ", search.trim(), " ». Utilise la saisie libre en haut : seules les calories sont obligatoires."), QUICK_GROUPS.map((g) => {
+      const rows = shown.filter((q) => q.group === g);
+      if (!rows.length) return null;
+      return /* @__PURE__ */ React.createElement("div", { key: g, className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] font-semibold text-muted mb-1.5" }, g), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, rows.map((q) => /* @__PURE__ */ React.createElement("button", { key: q.id, type: "button", onClick: () => add({ label: q.label, ...q.macros }), className: "flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left" }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-[14.5px] min-w-0" }, q.label), /* @__PURE__ */ React.createElement("span", { className: "text-[13px] text-muted num flex-none" }, q.macros.k, " kcal · ", q.macros.p, " g P")))));
+    })));
   }
   function MealEditModal({ state: state2, date, id, onClose }) {
     const m = mealAt(state2, date, id);
@@ -2652,7 +2718,7 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     const water = (d.water || 0) >= state2.settings.water ? 1 : 0;
     const done = countOn(d, ids) + water + evening.filter((s) => suppOn(d, s.id)).length;
     const total = ids.length + 1 + evening.length;
-    return /* @__PURE__ */ React.createElement(Moment, { id: "evening", title: "Après-midi et soir", icon: "Moon", done, total }, ids.map((id) => /* @__PURE__ */ React.createElement(MealRow, { key: id, state: state2, date, id, onEdit, minutes })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-line bg-raised/60 px-3.5 py-3" }, /* @__PURE__ */ React.createElement(Hydration, { state: state2, date })), /* @__PURE__ */ React.createElement(SuppRows, { state: state2, date, when: "evening" }), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2 mt-1.5" }, /* @__PURE__ */ React.createElement(Btn, { icon: "PencilLine", onClick: onQuick }, "Saisir des calories (repas libre)"), /* @__PURE__ */ React.createElement(Btn, { icon: "LifeBuoy", onClick: onRescue }, "J’ai oublié un repas")));
+    return /* @__PURE__ */ React.createElement(Moment, { id: "evening", title: "Après-midi et soir", icon: "Moon", done, total }, ids.map((id) => /* @__PURE__ */ React.createElement(MealRow, { key: id, state: state2, date, id, onEdit, minutes })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-line bg-raised/60 px-3.5 py-3" }, /* @__PURE__ */ React.createElement(Hydration, { state: state2, date })), /* @__PURE__ */ React.createElement(SuppRows, { state: state2, date, when: "evening" }), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2 mt-1.5" }, /* @__PURE__ */ React.createElement(Btn, { icon: "PencilLine", onClick: onQuick }, "Ajouter ce que j’ai mangé"), /* @__PURE__ */ React.createElement(Btn, { icon: "LifeBuoy", onClick: onRescue }, "J’ai oublié un repas")));
   }
   function DayFlow({ state: state2, date }) {
     const d = state2.days[date] || {};
@@ -3628,31 +3694,23 @@ if (!(window.React && window.ReactDOM && window.Recharts && window.PropTypes)) {
     );
   }
   function LiftsChart({ state: state2 }) {
-    const best = keyLiftSeries(state2);
-    const cur = clampWeek(weekIndex(todayISO()));
-    const rows = Array.from({ length: cur }, (_, i) => {
-      const n = i + 1;
-      const r = { x: n };
-      KEY_LIFTS.forEach((l) => {
-        r[l.id] = best[`${l.id}:${n}`] ?? null;
-      });
-      return r;
-    });
-    const anyData = rows.some((r) => KEY_LIFTS.some((l) => r[l.id] != null));
+    const sessions = keyLiftSessions(state2);
+    const rows = sessions.map((r) => ({ ...r, x: diffDays(r.date, START_DATE) }));
+    const anyData = rows.length > 0;
     const vals = rows.flatMap((r) => KEY_LIFTS.map((l) => r[l.id])).filter((v) => v != null);
     const lo = vals.length ? Math.max(0, Math.floor((Math.min(...vals) - 5) / 5) * 5) : 0;
     const hi = vals.length ? Math.ceil((Math.max(...vals) + 5) / 5) * 5 : 100;
-    const full = Array.from({ length: WEEKS }, (_, i) => ({ x: i + 1, ...rows[i] || {} }));
+    const weekTicks = [1, 3, 6, 9, 12, 15, 18].map((w) => (w - 1) * 7);
     return /* @__PURE__ */ React.createElement(
       ChartCard,
       {
         title: "Charges clés",
-        sub: "Charge la plus lourde validée chaque semaine (kg), sur les trois mouvements de base.",
+        sub: "Charge la plus lourde validée à chaque séance (kg), sur les trois mouvements de base. Les séances hors programme comptent aussi.",
         legend: KEY_LIFTS.map((l, i) => ({ name: l.name, color: LIFT_COLORS[i] })),
         empty: !anyData ? /* @__PURE__ */ React.createElement(Empty, { icon: "Dumbbell", title: "Pas encore de charge enregistrée" }, "Valide tes séries dans le carnet : le squat, le développé couché et le soulevé de terre roumain se tracent ici.") : null,
-        table: /* @__PURE__ */ React.createElement(DataTable, { head: ["Semaine", ...KEY_LIFTS.map((l) => l.name.split(" ")[0])], rows: rows.map((r) => [`S${r.x}`, ...KEY_LIFTS.map((l) => r[l.id] != null ? `${fmtNum(r[l.id], r[l.id] % 1 ? 1 : 0)} kg` : "–")]) })
+        table: /* @__PURE__ */ React.createElement(DataTable, { head: ["Séance", ...KEY_LIFTS.map((l) => l.name.split(" ")[0])], rows: rows.map((r) => [`${fmtDM(r.date)} · S${r.week}`, ...KEY_LIFTS.map((l) => r[l.id] != null ? `${fmtNum(r[l.id], r[l.id] % 1 ? 1 : 0)} kg` : "–")]) })
       },
-      /* @__PURE__ */ React.createElement("div", { style: { height: 232 } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: "100%" }, /* @__PURE__ */ React.createElement(LineChart, { data: full, margin: { top: 8, right: 10, bottom: 0, left: -8 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { stroke: C.grid, vertical: false }), /* @__PURE__ */ React.createElement(XAxis, { dataKey: "x", type: "number", domain: [1, WEEKS], ticks: [1, 3, 6, 9, 12, 15, 18], tickFormatter: (v) => `S${v}`, ...axis }), /* @__PURE__ */ React.createElement(YAxis, { domain: [lo, hi], tickFormatter: (v) => fmtNum(v, 0), width: 38, ...axis }), /* @__PURE__ */ React.createElement(Tooltip, { cursor: { stroke: C.grid, strokeWidth: 1 }, content: /* @__PURE__ */ React.createElement(ChartTip, { title: (x) => `Semaine ${x}`, fmt: (v) => `${fmtNum(v, v % 1 ? 1 : 0)} kg` }) }), KEY_LIFTS.map((l, i) => /* @__PURE__ */ React.createElement(Line, { key: l.id, type: "monotone", dataKey: l.id, name: l.name, stroke: LIFT_COLORS[i], strokeWidth: 2, connectNulls: true, dot: { r: 4, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }, activeDot: { r: 6, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }, isAnimationActive: false })))))
+      /* @__PURE__ */ React.createElement("div", { style: { height: 232 } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: "100%" }, /* @__PURE__ */ React.createElement(LineChart, { data: rows, margin: { top: 8, right: 10, bottom: 0, left: -8 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { stroke: C.grid, vertical: false }), /* @__PURE__ */ React.createElement(XAxis, { dataKey: "x", type: "number", domain: [0, WEEKS * 7 - 1], ticks: weekTicks, tickFormatter: (v) => `S${Math.floor(v / 7) + 1}`, ...axis }), /* @__PURE__ */ React.createElement(YAxis, { domain: [lo, hi], tickFormatter: (v) => fmtNum(v, 0), width: 38, ...axis }), /* @__PURE__ */ React.createElement(Tooltip, { cursor: { stroke: C.grid, strokeWidth: 1 }, content: /* @__PURE__ */ React.createElement(ChartTip, { title: (x) => `${fmtDM(addDays(START_DATE, x))} · semaine ${Math.floor(x / 7) + 1}`, fmt: (v) => `${fmtNum(v, v % 1 ? 1 : 0)} kg` }) }), KEY_LIFTS.map((l, i) => /* @__PURE__ */ React.createElement(Line, { key: l.id, type: "monotone", dataKey: l.id, name: l.name, stroke: LIFT_COLORS[i], strokeWidth: 2, connectNulls: true, dot: { r: 4, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }, activeDot: { r: 6, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }, isAnimationActive: false })))))
     );
   }
   function KmChart({ state: state2 }) {
