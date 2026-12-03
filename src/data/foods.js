@@ -27,6 +27,14 @@ export const FOODS = {
   tomato:     { n: 'Coulis de tomate',             u: 'g',  m: [35, 1.5, 6, 0.5],      cat: 'Épicerie',             pack: [500, 'brique de 500 g'] },
   oj:         { n: 'Jus d’orange (pur jus)',       u: 'ml', m: [45, 0.7, 10, 0.2],     cat: 'Boissons',             pack: [1000, 'brique de 1 L'] },
   whey:       { n: 'Whey (poudre)',                u: 'g',  m: [380, 78, 6, 6],        cat: 'Compléments',          pack: [2000, 'sac de 2 kg'] },
+  // Aliments des raccourcis de saisie rapide (jamais dans la liste de courses)
+  thigh:      { n: 'Cuisse de poulet rôtie (chair + peau)', u: 'g', m: [235, 25, 0, 15], cat: 'Viandes, poissons, œufs', pack: [1000, 'barquette de 1 kg'] },
+  chickenc:   { n: 'Poulet cuit (blanc)',          u: 'g',  m: [165, 31, 0, 3.6],      cat: 'Viandes, poissons, œufs', pack: [1000, 'barquette de 1 kg'] },
+  ham:        { n: 'Jambon blanc',                 u: 'g',  m: [110, 18, 1, 3.5],      cat: 'Viandes, poissons, œufs', pack: [160, 'paquet de 4 tranches'] },
+  pastacooked: { n: 'Pâtes cuites',                u: 'g',  m: [158, 5.8, 31, 0.9],    cat: 'Féculents',            pack: [250, 'portion de 250 g'] },
+  ricecake:   { n: 'Galettes de riz',              u: 'g',  m: [385, 8, 81, 3],        cat: 'Féculents',            pack: [130, 'paquet'] },
+  clem:       { n: 'Clémentines',                  u: 'g',  m: [47, 0.8, 11, 0.2],     cat: 'Fruits & légumes',     piece: [70, 'clémentine'], pack: [70, 'clémentine'] },
+  darkchoc:   { n: 'Chocolat noir 70 %',           u: 'g',  m: [570, 8, 33, 42],       cat: 'Épicerie',             pack: [100, 'tablette de 100 g'] },
 };
 
 export const CAT_ORDER = ['Féculents', 'Viandes, poissons, œufs', 'Produits laitiers', 'Fruits & légumes', 'Épicerie', 'Boissons', 'Compléments'];

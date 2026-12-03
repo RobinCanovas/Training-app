@@ -3,9 +3,9 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tool
 import { Card, Btn, Chip, Icon, Empty, Meter, cx, fmtK } from '../ui.jsx';
 import { C, ChartTip, Key, ChartCard, DataTable, axis } from '../charts.jsx';
 import { useAppState } from '../store.js';
-import { KEY_LIFTS, RUN_PLAN, WEEKS, SESSIONS } from '../data/program.js';
-import { todayISO, weekIndex, clampWeek, fmtNum, fmtDM, addDays } from '../lib/dates.js';
-import { weeklyAverages, targetAtWeek, keyLiftSeries, runKmByWeek, coach, latestWeight, num, weekSummary, gymPlanned, scheduleFor, isSkipped } from '../lib/calc.js';
+import { KEY_LIFTS, RUN_PLAN, WEEKS, SESSIONS, START_DATE } from '../data/program.js';
+import { todayISO, weekIndex, clampWeek, fmtNum, fmtDM, addDays, diffDays } from '../lib/dates.js';
+import { weeklyAverages, targetAtWeek, keyLiftSessions, runKmByWeek, coach, latestWeight, num, weekSummary, gymPlanned, scheduleFor, isSkipped } from '../lib/calc.js';
 
 const LIFT_COLORS = [C.orange, C.blue, C.aqua];
 
@@ -45,31 +45,25 @@ function WeightChart({ state }) {
 }
 
 function LiftsChart({ state }) {
-  const best = keyLiftSeries(state);
-  const cur = clampWeek(weekIndex(todayISO()));
-  const rows = Array.from({ length: cur }, (_, i) => {
-    const n = i + 1;
-    const r = { x: n };
-    KEY_LIFTS.forEach((l) => { r[l.id] = best[`${l.id}:${n}`] ?? null; });
-    return r;
-  });
-  const anyData = rows.some((r) => KEY_LIFTS.some((l) => r[l.id] != null));
+  const sessions = keyLiftSessions(state);
+  const rows = sessions.map((r) => ({ ...r, x: diffDays(r.date, START_DATE) }));
+  const anyData = rows.length > 0;
   const vals = rows.flatMap((r) => KEY_LIFTS.map((l) => r[l.id])).filter((v) => v != null);
   const lo = vals.length ? Math.max(0, Math.floor((Math.min(...vals) - 5) / 5) * 5) : 0;
   const hi = vals.length ? Math.ceil((Math.max(...vals) + 5) / 5) * 5 : 100;
-  const full = Array.from({ length: WEEKS }, (_, i) => ({ x: i + 1, ...(rows[i] || {}) }));
+  const weekTicks = [1, 3, 6, 9, 12, 15, 18].map((w) => (w - 1) * 7);
   return (
-    <ChartCard title="Charges clés" sub="Charge la plus lourde validée chaque semaine (kg), sur les trois mouvements de base."
+    <ChartCard title="Charges clés" sub="Charge la plus lourde validée à chaque séance (kg), sur les trois mouvements de base. Les séances hors programme comptent aussi."
       legend={KEY_LIFTS.map((l, i) => ({ name: l.name, color: LIFT_COLORS[i] }))}
       empty={!anyData ? <Empty icon="Dumbbell" title="Pas encore de charge enregistrée">Valide tes séries dans le carnet : le squat, le développé couché et le soulevé de terre roumain se tracent ici.</Empty> : null}
-      table={<DataTable head={['Semaine', ...KEY_LIFTS.map((l) => l.name.split(' ')[0])]} rows={rows.map((r) => [`S${r.x}`, ...KEY_LIFTS.map((l) => (r[l.id] != null ? `${fmtNum(r[l.id], r[l.id] % 1 ? 1 : 0)} kg` : '–'))])} />}>
+      table={<DataTable head={['Séance', ...KEY_LIFTS.map((l) => l.name.split(' ')[0])]} rows={rows.map((r) => [`${fmtDM(r.date)} · S${r.week}`, ...KEY_LIFTS.map((l) => (r[l.id] != null ? `${fmtNum(r[l.id], r[l.id] % 1 ? 1 : 0)} kg` : '–'))])} />}>
       <div style={{ height: 232 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={full} margin={{ top: 8, right: 10, bottom: 0, left: -8 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 10, bottom: 0, left: -8 }}>
             <CartesianGrid stroke={C.grid} vertical={false} />
-            <XAxis dataKey="x" type="number" domain={[1, WEEKS]} ticks={[1, 3, 6, 9, 12, 15, 18]} tickFormatter={(v) => `S${v}`} {...axis} />
+            <XAxis dataKey="x" type="number" domain={[0, WEEKS * 7 - 1]} ticks={weekTicks} tickFormatter={(v) => `S${Math.floor(v / 7) + 1}`} {...axis} />
             <YAxis domain={[lo, hi]} tickFormatter={(v) => fmtNum(v, 0)} width={38} {...axis} />
-            <Tooltip cursor={{ stroke: C.grid, strokeWidth: 1 }} content={<ChartTip title={(x) => `Semaine ${x}`} fmt={(v) => `${fmtNum(v, v % 1 ? 1 : 0)} kg`} />} />
+            <Tooltip cursor={{ stroke: C.grid, strokeWidth: 1 }} content={<ChartTip title={(x) => `${fmtDM(addDays(START_DATE, x))} · semaine ${Math.floor(x / 7) + 1}`} fmt={(v) => `${fmtNum(v, v % 1 ? 1 : 0)} kg`} />} />
             {KEY_LIFTS.map((l, i) => (
               <Line key={l.id} type="monotone" dataKey={l.id} name={l.name} stroke={LIFT_COLORS[i]} strokeWidth={2} connectNulls dot={{ r: 4, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }} activeDot={{ r: 6, fill: LIFT_COLORS[i], stroke: C.surface, strokeWidth: 2 }} isAnimationActive={false} />
             ))}

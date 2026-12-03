@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Card, Btn, Chip, Icon, Meter, Ring, Modal, Field, NumInput, toast, useNow, useArm, cx, fmtK } from '../ui.jsx';
 import { A, useAppState, saveFile, useSync } from '../store.js';
-import { MEALS, DAY_TYPES, QUICK, RESCUE, rampFactor } from '../data/nutrition.js';
+import { MEALS, DAY_TYPES, QUICK, QUICK_GROUPS, RESCUE, rampFactor } from '../data/nutrition.js';
 import { FOODS, fmtQty } from '../data/foods.js';
 import { weekInfo, SESSIONS, RUN_PLAN, START_DATE, WEEKS } from '../data/program.js';
 import { todayISO, weekIndex, clampWeek, daysToTarget, fmtShort, fmtLong, dow, toMin, fmtNum, diffDays, addDays } from '../lib/dates.js';
@@ -152,12 +152,28 @@ function TodayPlan({ state, date, go }) {
       </Card>
     );
   }
+  const extraLog = state.gym[date];
+  if (extraLog && SESSIONS[extraLog.s]) {
+    const xs = SESSIONS[extraLog.s];
+    const xdone = Object.values(extraLog.ex || {}).some((l) => l.some((x) => x.done));
+    return (
+      <Card title={isToday ? 'Séance ajoutée aujourd’hui' : `Séance ajoutée · ${fmtShort(date)}`} icon="Dumbbell" right={extraLog.finished ? <Chip tone="good" icon="Check">Terminée</Chip> : xdone ? <Chip tone="good" icon="Check">Commencée</Chip> : <Chip>{xs.duration}</Chip>}>
+        <div className="text-[12.5px] font-semibold text-muted">Hors programme · {sch.type === 'rest' ? 'jour de repos' : 'jour sans salle'}</div>
+        <div className="text-[20px] font-bold leading-tight">{xs.name}</div>
+        <div className="text-[14px] text-muted mt-0.5">{xs.items.length} exercices · {xs.focus}</div>
+        {isToday
+          ? <Btn variant="primary" className="w-full mt-3" icon="Play" onClick={() => go({ tab: 'train', trainSub: 'gym', session: xs.id })}>{extraLog.finished ? 'Voir le résumé' : 'Reprendre le carnet'}</Btn>
+          : <div className="text-[12.5px] text-muted mt-2 leading-snug">Pour la modifier, ouvre l’onglet Sport et choisis la date.</div>}
+      </Card>
+    );
+  }
   if (sch.skipped) {
     return (
       <Card title={title} icon="BedDouble" right={<Chip tone="warn" icon="CalendarX">Séance retirée</Chip>}>
         <div className="text-[20px] font-bold leading-tight">{SESSIONS[sch.skipped.id].name} : retirée</div>
         <div className="text-[14px] text-muted mt-1 leading-snug">Pas de salle {whenLabel(date)}. La séance n’est pas rattrapée toute seule : pour la faire un autre jour, ouvre l’onglet Sport et choisis la date. Repas, shake et eau comptent comme d’habitude.</div>
         <Btn className="w-full mt-3" icon="Undo2" onClick={() => { A.skipGym(date, false); toast('Séance remise au programme', 'good'); }}>Remettre la séance</Btn>
+        {isToday && <Btn className="w-full mt-2" icon="Dumbbell" onClick={() => go({ tab: 'train', trainSub: 'gym' })}>Ajouter une autre séance aujourd’hui</Btn>}
       </Card>
     );
   }
@@ -165,6 +181,7 @@ function TodayPlan({ state, date, go }) {
     <Card title={title} icon="BedDouble">
       <div className="text-[20px] font-bold leading-tight">{sch.label}</div>
       <div className="text-[14px] text-muted mt-1">{sch.hint}</div>
+      {isToday && <Btn className="w-full mt-3" icon="Dumbbell" onClick={() => go({ tab: 'train', trainSub: 'gym' })}>Ajouter une séance de salle aujourd’hui</Btn>}
     </Card>
   );
 }
@@ -351,7 +368,7 @@ function RemainingCard({ state, date, onQuick }) {
   const C = consumedFor(state, date);
   const extras = state.days[date]?.extras || [];
   return (
-    <Card title="Restants du jour" icon="Target" right={<Btn size="sm" icon="Plus" onClick={onQuick}>Ajout</Btn>}>
+    <Card title="Restants du jour" icon="Target" right={<Btn size="sm" icon="Plus" onClick={onQuick}>Ajouter</Btn>}>
       <div className="grid gap-3.5">
         <KcalRing got={C.k} target={T.kcal} />
         <Remaining label="Protéines" unit="g" got={C.p} target={T.p} minimum />
@@ -368,7 +385,10 @@ function RemainingCard({ state, date, onQuick }) {
           <div className="lbl mb-1.5">Ajouts du jour</div>
           {extras.map((e, i) => (
             <div key={i} className="flex items-center justify-between gap-2 py-1 text-[14px]">
-              <span className="min-w-0 truncate">{e.label}{e.est && <span className="text-muted text-[12px]"> · macros estimées</span>}</span>
+              <span className="min-w-0">
+                <span className="block truncate">{e.label}{e.est && <span className="text-muted text-[12px]"> · macros estimées</span>}</span>
+                <span className="block text-[12px] text-muted num">{e.p} g P · {e.c} g G · {e.f} g L</span>
+              </span>
               <span className="flex items-center gap-2 text-muted num flex-none">{e.k} kcal
                 <button type="button" aria-label={`Retirer ${e.label}`} onClick={() => A.removeExtra(date, i)} className="w-8 h-8 rounded-lg inline-flex items-center justify-center bg-raised"><Icon name="X" size={14} /></button>
               </span>
@@ -380,7 +400,28 @@ function RemainingCard({ state, date, onQuick }) {
   );
 }
 
+const normTxt = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').toLowerCase();
+
+/** Derniers ajouts distincts (tous jours confondus), du plus récent au plus ancien. */
+function recentExtras(state, max = 6) {
+  const seen = new Set();
+  const out = [];
+  for (const d of Object.keys(state.days).sort().reverse()) {
+    const list = state.days[d]?.extras || [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i];
+      if (!e || !(e.k > 0) || seen.has(e.label)) continue;
+      seen.add(e.label);
+      out.push(e);
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}
+
 function QuickAddModal({ open, onClose, date }) {
+  const state = useAppState();
+  const [search, setSearch] = useState('');
   const [label, setLabel] = useState('');
   const [k, setK] = useState('');
   const [p, setP] = useState('');
@@ -390,15 +431,18 @@ function QuickAddModal({ open, onClose, date }) {
   const est = Number.isFinite(kk) && kk > 0 ? estimateMacros(kk) : null;
   const anyMacro = [p, c, f].some((x) => String(x).trim() !== '');
   const shares = splitShares();
-  const add = (e) => { A.addExtra(date, e); toast(`Ajouté : ${e.label}`, 'good'); onClose(); };
+  const add = (e) => { A.addExtra(date, e); toast(`Ajouté : ${e.label}`, 'good'); setSearch(''); onClose(); };
   const custom = () => {
     if (!Number.isFinite(kk) || kk <= 0 || kk > 6000) { toast('Indique les calories (de 1 à 6 000)', 'warn'); return; }
     const m = anyMacro ? { p: Math.round(num(p) || 0), c: Math.round(num(c) || 0), f: Math.round(num(f) || 0) } : { p: est.p, c: est.c, f: est.f };
     add({ label: label.trim() || 'Repas libre', k: Math.round(kk), ...m, ...(anyMacro ? {} : { est: true }) });
     setLabel(''); setK(''); setP(''); setC(''); setF('');
   };
+  const recents = recentExtras(state);
+  const needle = normTxt(search.trim());
+  const shown = needle ? QUICK.filter((q) => normTxt(q.label).includes(needle)) : QUICK;
   return (
-    <Modal open={open} onClose={onClose} title="Saisir des calories">
+    <Modal open={open} onClose={onClose} title="Ajouter ce que j’ai mangé">
       <div>
         <div className="lbl mb-2">Saisie libre</div>
         <input className="inp mb-2" placeholder="Nom (ex. kebab, barre protéinée)" value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Nom de l’ajout" />
@@ -411,16 +455,42 @@ function QuickAddModal({ open, onClose, date }) {
         <div className="text-[12.5px] text-muted mt-1.5 leading-snug">Seules les calories sont obligatoires. Sans protéines, glucides et lipides, l’appli les estime avec la répartition de ton plan ({shares.p} % P · {shares.c} % G · {shares.f} % L) et le marque « estimé ».</div>
         <Btn variant="primary" className="w-full mt-3" icon="Plus" onClick={custom}>Ajouter à ma journée</Btn>
       </div>
+      {recents.length > 0 && !search.trim() && (
+        <div className="hair mt-4 pt-4">
+          <div className="lbl mb-2">Récents</div>
+          <div className="grid gap-2">
+            {recents.map((e) => (
+              <button key={e.label} type="button" onClick={() => add({ label: e.label, k: e.k, p: e.p, c: e.c, f: e.f, ...(e.est ? { est: true } : {}) })} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left">
+                <span className="font-semibold text-[14.5px] min-w-0 truncate">{e.label}</span>
+                <span className="text-[13px] text-muted num flex-none">{e.k} kcal · {e.p} g P</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="hair mt-4 pt-4">
         <div className="lbl mb-2">Raccourcis</div>
-        <div className="grid gap-2">
-          {QUICK.map((q) => (
-            <button key={q.id} type="button" onClick={() => add({ label: q.label, ...q.macros })} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left">
-              <span className="font-semibold text-[14.5px]">{q.label}</span>
-              <span className="text-[13px] text-muted num flex-none">{q.macros.k} kcal · {q.macros.p} g P</span>
-            </button>
-          ))}
-        </div>
+        <input className="inp mb-3" type="search" placeholder="Chercher (œuf, riz, chocolat…)" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Chercher un raccourci" />
+        {search.trim() && shown.length === 0 && (
+          <div className="text-[13.5px] text-muted leading-snug">Aucun raccourci pour « {search.trim()} ». Utilise la saisie libre en haut : seules les calories sont obligatoires.</div>
+        )}
+        {QUICK_GROUPS.map((g) => {
+          const rows = shown.filter((q) => q.group === g);
+          if (!rows.length) return null;
+          return (
+            <div key={g} className="mb-3">
+              <div className="text-[12.5px] font-semibold text-muted mb-1.5">{g}</div>
+              <div className="grid gap-2">
+                {rows.map((q) => (
+                  <button key={q.id} type="button" onClick={() => add({ label: q.label, ...q.macros })} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left">
+                    <span className="font-semibold text-[14.5px] min-w-0">{q.label}</span>
+                    <span className="text-[13px] text-muted num flex-none">{q.macros.k} kcal · {q.macros.p} g P</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </Modal>
   );
@@ -703,7 +773,7 @@ function EveningCard({ state, date, onEdit, onRescue, onQuick }) {
       <div className="rounded-xl border border-line bg-raised/60 px-3.5 py-3"><Hydration state={state} date={date} /></div>
       <SuppRows state={state} date={date} when="evening" />
       <div className="grid gap-2 mt-1.5">
-        <Btn icon="PencilLine" onClick={onQuick}>Saisir des calories (repas libre)</Btn>
+        <Btn icon="PencilLine" onClick={onQuick}>Ajouter ce que j’ai mangé</Btn>
         <Btn icon="LifeBuoy" onClick={onRescue}>J’ai oublié un repas</Btn>
       </div>
     </Moment>

@@ -172,15 +172,40 @@ export const RECIPES = [
 for (const r of RECIPES) r.macros = macrosOf(r.items);
 
 // ───────────── Ajouts rapides (extras comptés dans les « restants ») ─────────────
+export const QUICK_GROUPS = ['Protéines', 'Féculents', 'Fruits et noix', 'Plaisir', 'Boissons', 'Repas'];
 export const QUICK = [
-  { id: 'q-banana', label: 'Banane', items: [['banana', 120]] },
-  { id: 'q-milk', label: 'Lait entier 500 ml', items: [['milk', 500]] },
-  { id: 'q-skyr', label: 'Skyr 150 g + miel', items: [['skyr', 150], ['honey', 15]] },
-  { id: 'q-nuts', label: 'Poignée de noix 40 g', items: [['nuts', 40]] },
-  { id: 'q-dates', label: '4 dattes (≈ 90 g)', items: [['dates', 90]] },
-  { id: 'q-oj', label: 'Jus d’orange 250 ml', items: [['oj', 250]] },
-  { id: 'q-pbtoast', label: '2 tartines beurre de cacahuète + miel', items: [['bread', 80], ['pb', 25], ['honey', 15]] },
-  { id: 'q-shake', label: 'Shake Liquid Mass en plus', items: MEALS.shake.items },
+  // Protéines
+  { id: 'q-eggs2', group: 'Protéines', label: '2 œufs durs', items: [['egg', 110]] },
+  { id: 'q-omelet', group: 'Protéines', label: 'Omelette 3 œufs (1 c. à café d’huile)', items: [['egg', 165], ['oil', 5]] },
+  { id: 'q-thigh', group: 'Protéines', label: 'Cuisse de poulet rôtie (≈ 130 g)', items: [['thigh', 130]] },
+  { id: 'q-chicken', group: 'Protéines', label: 'Poulet cuit 150 g', items: [['chickenc', 150]] },
+  { id: 'q-tuna', group: 'Protéines', label: 'Thon au naturel (1 boîte)', items: [['tuna', 112]] },
+  { id: 'q-ham', group: 'Protéines', label: 'Jambon blanc 2 tranches', items: [['ham', 80]] },
+  { id: 'q-skyr', group: 'Protéines', label: 'Skyr 150 g + miel', items: [['skyr', 150], ['honey', 15]] },
+  { id: 'q-whey', group: 'Protéines', label: 'Whey 30 g dans de l’eau', items: [['whey', 30]] },
+  // Féculents
+  { id: 'q-rice', group: 'Féculents', label: 'Riz cuit 250 g', items: [['ricecooked', 250]] },
+  { id: 'q-pasta', group: 'Féculents', label: 'Pâtes cuites 250 g', items: [['pastacooked', 250]] },
+  { id: 'q-bread', group: 'Féculents', label: 'Pain 80 g (2 tranches)', items: [['bread', 80]] },
+  { id: 'q-oatbowl', group: 'Féculents', label: 'Bol d’avoine (60 g + lait 300 ml)', items: [['oats', 60], ['milk', 300]] },
+  { id: 'q-ricecake', group: 'Féculents', label: '3 galettes de riz + miel', items: [['ricecake', 30], ['honey', 15]] },
+  { id: 'q-pbtoast', group: 'Féculents', label: '2 tartines beurre de cacahuète + miel', items: [['bread', 80], ['pb', 25], ['honey', 15]] },
+  // Fruits et noix
+  { id: 'q-banana', group: 'Fruits et noix', label: 'Banane', items: [['banana', 120]] },
+  { id: 'q-clem', group: 'Fruits et noix', label: '2 clémentines', items: [['clem', 140]] },
+  { id: 'q-apple', group: 'Fruits et noix', label: 'Pomme', items: [['apple', 150]] },
+  { id: 'q-dates', group: 'Fruits et noix', label: '4 dattes (≈ 90 g)', items: [['dates', 90]] },
+  { id: 'q-nuts', group: 'Fruits et noix', label: 'Poignée de noix 40 g', items: [['nuts', 40]] },
+  // Plaisir
+  { id: 'q-choc2', group: 'Plaisir', label: 'Chocolat noir 2 carreaux (≈ 15 g)', items: [['darkchoc', 15]] },
+  { id: 'q-choc4', group: 'Plaisir', label: 'Chocolat noir 4 carreaux (≈ 30 g)', items: [['darkchoc', 30]] },
+  { id: 'q-pbspoon', group: 'Plaisir', label: 'Beurre de cacahuète 1 c. à soupe', items: [['pb', 16]] },
+  // Boissons
+  { id: 'q-milk', group: 'Boissons', label: 'Lait entier 500 ml', items: [['milk', 500]] },
+  { id: 'q-milk25', group: 'Boissons', label: 'Lait entier 250 ml', items: [['milk', 250]] },
+  { id: 'q-oj', group: 'Boissons', label: 'Jus d’orange 250 ml', items: [['oj', 250]] },
+  // Repas
+  { id: 'q-shake', group: 'Repas', label: 'Shake Liquid Mass en plus', items: MEALS.shake.items },
 ].map((q) => ({ ...q, macros: macrosOf(q.items) }));
 
 // ───────────── Alarmes anti-oubli (à programmer dans l’appli Horloge) ─────────────
