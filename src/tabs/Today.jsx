@@ -368,7 +368,10 @@ function RemainingCard({ state, date, onQuick }) {
           <div className="lbl mb-1.5">Ajouts du jour</div>
           {extras.map((e, i) => (
             <div key={i} className="flex items-center justify-between gap-2 py-1 text-[14px]">
-              <span className="min-w-0 truncate">{e.label}{e.est && <span className="text-muted text-[12px]"> · macros estimées</span>}</span>
+              <span className="min-w-0">
+                <span className="block truncate">{e.label}{e.est && <span className="text-muted text-[12px]"> · macros estimées</span>}</span>
+                <span className="block text-[12px] text-muted num">{e.p} g P · {e.c} g G · {e.f} g L</span>
+              </span>
               <span className="flex items-center gap-2 text-muted num flex-none">{e.k} kcal
                 <button type="button" aria-label={`Retirer ${e.label}`} onClick={() => A.removeExtra(date, i)} className="w-8 h-8 rounded-lg inline-flex items-center justify-center bg-raised"><Icon name="X" size={14} /></button>
               </span>
