@@ -195,7 +195,7 @@ with sync_playwright() as pw:
         page.get_by_role('button', name='Remettre le plan').click()
         ok('plan remis', page.get_by_text('modifié').count() == 0)
         page.get_by_role('button', name='Déjeuner : fait').click()
-        page.get_by_role('button', name='Saisir des calories (repas libre)').click()
+        page.get_by_role('button', name='Ajouter ce que j’ai mangé').click()
         page.get_by_label('Nom de l’ajout').fill('Kebab')
         page.get_by_label('Calories', exact=True).fill('1000')
         page.get_by_role('button', name='Ajouter à ma journée').click()
@@ -230,7 +230,7 @@ with sync_playwright() as pw:
 
     @step('Ajout rapide et oubli de repas')
     def _():
-        page.get_by_role('button', name='Ajout', exact=True).click()
+        page.get_by_role('button', name='Ajouter', exact=True).click()
         page.get_by_role('button', name=re.compile('^Banane')).click()
         ok('ajout visible dans Restants', page.get_by_text('Ajouts du jour').is_visible())
         page.get_by_role('button', name='J’ai oublié un repas').click()
@@ -244,6 +244,28 @@ with sync_playwright() as pw:
         page.evaluate('window.scrollTo(0, 1500)')
         shot(page, '03_today_low.png')
         page.evaluate('window.scrollTo(0, 0)')
+
+    @step('Saisie rapide : recherche, groupes et récents')
+    def _():
+        page.get_by_role('button', name='Ajouter', exact=True).click()
+        ok('fenêtre ouverte', page.get_by_label('Chercher un raccourci').is_visible())
+        ok('récents affichés', page.get_by_text('Récents', exact=True).is_visible())
+        ok('dernier ajout dans les récents', page.get_by_role('button', name=re.compile('^Banane')).count() == 2)
+        for g in ['Protéines', 'Féculents', 'Fruits et noix', 'Plaisir', 'Boissons', 'Repas']:
+            ok(f'groupe {g}', page.get_by_text(g, exact=True).first.is_visible())
+        page.get_by_label('Chercher un raccourci').fill('clementine')
+        ok('recherche sans accents', page.get_by_role('button', name=re.compile('^2 clémentines')).is_visible())
+        ok('récents masqués pendant la recherche', page.get_by_text('Récents', exact=True).count() == 0)
+        page.get_by_label('Chercher un raccourci').fill('zzzz')
+        ok('aucun résultat expliqué', page.get_by_text('Aucun raccourci').is_visible())
+        page.get_by_label('Chercher un raccourci').fill('oeuf')
+        ok('œuf trouvé avec oe', page.get_by_role('button', name=re.compile('^2 œufs durs')).is_visible() and page.get_by_role('button', name=re.compile('^Omelette')).is_visible())
+        page.get_by_role('button', name=re.compile('^2 œufs durs')).click()
+        ok('œufs ajoutés à la journée', page.get_by_text('Ajouts du jour').is_visible() and page.get_by_text('14 g P · 1 g G · 10 g L').first.is_visible())
+        page.get_by_role('button', name='Ajouter', exact=True).click()
+        ok('recherche remise à zéro', page.get_by_label('Chercher un raccourci').input_value() == '')
+        ok('œufs dans les récents', page.get_by_role('button', name=re.compile('^2 œufs durs')).count() == 2)
+        page.keyboard.press('Escape')
 
     @step('Pesée du jour')
     def _():
@@ -732,6 +754,36 @@ with sync_playwright() as pw:
         ok('plus de mention de la semaine du mercredi', 'commence le mercredi' not in txt)
         shot(page11, '53_run_tab.png')
     ctx11.close()
+
+    # ───────────── Parcours 12 : jeudi 3 décembre, jour de repos, séance ajoutée hors programme ─────────────
+    ctx12, page12 = make_context(browser, datetime.datetime(2026, 12, 3, 19, 0, 0))
+    page12.goto('https://app.test/')
+    page12.wait_for_selector('.app-header')
+
+    @step('Repos : ajouter une séance de salle hors programme')
+    def _():
+        ok('carte de repos', page12.get_by_text('Au programme aujourd’hui').is_visible() or page12.get_by_role('button', name='Ajouter une séance de salle aujourd’hui').is_visible())
+        page12.get_by_role('button', name='Ajouter une séance de salle aujourd’hui').click()
+        ok('Sport s’ouvre sur Salle', page12.get_by_role('tab', name='Salle', exact=True).get_attribute('aria-selected') == 'true')
+        page12.get_by_role('tab', name='Haut', exact=True).click()
+        page12.get_by_role('button', name='Démarrer la séance').click()
+        page12.get_by_label('Charge série 1').first.fill('45')
+        page12.get_by_role('button', name='Valider la série 1').first.click()
+        tab(page12, 'Aujourd’hui')
+        ok('séance ajoutée affichée', page12.get_by_text('Séance ajoutée aujourd’hui').is_visible())
+        ok('marquée hors programme', page12.get_by_text('Hors programme').is_visible())
+        ok('séance commencée', page12.get_by_text('Commencée').first.is_visible())
+        ok('bouton pour reprendre', page12.get_by_role('button', name='Reprendre le carnet').is_visible())
+        shot(page12, '54_rest_extra_session.png')
+        tab(page12, 'Stats')
+        h = page12.get_by_text('Charges clés', exact=True)
+        up = "e => { let n = e; while (n && !n.querySelector('button[aria-pressed]')) n = n.parentElement; return n; }"
+        h.evaluate("e => { const n = (" + up + ")(e); n.querySelector('button[aria-pressed]').click(); }")
+        page12.wait_for_timeout(200)
+        txt = h.evaluate("e => { let m = (" + up + ")(e); for (let i = 0; i < 4 && !/Séance/.test(m.innerText) && m.parentElement; i++) m = m.parentElement; return m.innerText; }")
+        ok('courbe des charges : séance hors programme comptée', '45 kg' in txt and 'Séance' in txt, txt[:200])
+        ok('courbe par séance (sous-titre)', 'à chaque séance' in page12.locator('main').inner_text())
+    ctx12.close()
 
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
