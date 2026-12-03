@@ -611,6 +611,28 @@ export function keyLiftSeries(state) {
   return best;
 }
 
+/** Une ligne par séance (date) : charge la plus lourde validée de chaque mouvement clé, séances hors programme comprises. */
+export function keyLiftSessions(state) {
+  const rows = [];
+  for (const [d, g] of Object.entries(state.gym)) {
+    const n = weekIndex(d);
+    if (n < 1 || n > WEEKS) continue;
+    const row = { date: d, week: n };
+    let any = false;
+    for (const lift of KEY_LIFTS) {
+      let top = null;
+      for (const st of g.ex?.[lift.id] || []) {
+        const kg = num(st.kg);
+        if (st.done && Number.isFinite(kg) && kg > 0 && (top === null || kg > top)) top = kg;
+      }
+      row[lift.id] = top;
+      if (top !== null) any = true;
+    }
+    if (any) rows.push(row);
+  }
+  return rows.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
 export function runKmByWeek(state) {
   const acc = {};
   for (const [d, r] of Object.entries(state.runs)) {
