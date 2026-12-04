@@ -237,7 +237,7 @@ function Gym({ ui, setUi }) {
 const fmtDur = (sec) => `${Math.floor(sec / 3600) ? `${Math.floor(sec / 3600)} h ` : ''}${String(Math.floor((sec % 3600) / 60)).padStart(Math.floor(sec / 3600) ? 2 : 1, '0')}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 const fmtPace = (sec, km) => { if (!km) return '–'; const p = sec / km; return `${Math.floor(p / 60)}:${String(Math.round(p % 60)).padStart(2, '0')}`; };
 
-function PlannedRun({ r, date, done, onUse, pace }) {
+function PlannedRun({ r, date, done, unmeasured, onUse, onUnmeasured, pace }) {
   const min = estMinutes(r.km, pace);
   return (
     <Card className="!mb-2.5" pad={false}>
@@ -251,7 +251,13 @@ function PlannedRun({ r, date, done, onUse, pace }) {
         </div>
         <div className="text-[13.5px] text-muted leading-snug mt-1.5">{r.detail}</div>
         <div className="text-[12.5px] text-muted mt-1.5">Effort : RPE {r.rpe} sur 10</div>
-        {!done && <Btn size="sm" className="mt-2.5" icon="PenLine" onClick={onUse}>Enregistrer cette course</Btn>}
+        {unmeasured && <div className="text-[12.5px] text-muted mt-1.5 leading-snug">Notée comme faite, sans mesure. Tu pourras ajouter la distance et la durée plus tard avec le crayon de « Dernières courses ».</div>}
+        {!done && (
+          <div className="flex flex-wrap gap-2 mt-2.5">
+            <Btn size="sm" icon="PenLine" onClick={onUse}>Enregistrer cette course</Btn>
+            {onUnmeasured && <Btn size="sm" icon="Check" onClick={onUnmeasured}>Faite, sans mesure</Btn>}
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -346,6 +352,7 @@ function Run() {
     setForm(emptyRun(form.date, form.id));
     setRead(null);
   };
+  const markUnmeasured = (id, date) => { A.setRun(date, { id, unmeasured: true }); toast('Course notée comme faite, sans mesure', 'good'); };
   const useRun = (id, date) => { set({ id, date }); setTimeout(() => { const el = document.getElementById('run-form'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); };
   const editRun = (d) => { setForm(runToForm(d, state.runs[d])); setRead(null); setTimeout(() => { const el = document.getElementById('run-form'); el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); };
   const runs = Object.entries(state.runs).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 10);
@@ -357,8 +364,8 @@ function Run() {
         <div className="text-[13.5px] font-semibold">Semaine {n} · {fmtKm(plan.km)} km prévus</div>
         <Chip>{weekInfo(n).deload ? 'Décharge' : weekInfo(n).name}</Chip>
       </div>
-      <PlannedRun r={plan.A} date={dateA} pace={pace} done={!!state.runs[dateA]} onUse={() => useRun('A', dateA)} />
-      <PlannedRun r={plan.B} date={dateB} pace={pace} done={!!state.runs[dateB]} onUse={() => useRun('B', dateB)} />
+      <PlannedRun r={plan.A} date={dateA} pace={pace} done={!!state.runs[dateA]} unmeasured={!!state.runs[dateA]?.unmeasured} onUse={() => useRun('A', dateA)} onUnmeasured={dateA <= today ? () => markUnmeasured('A', dateA) : null} />
+      <PlannedRun r={plan.B} date={dateB} pace={pace} done={!!state.runs[dateB]} unmeasured={!!state.runs[dateB]?.unmeasured} onUse={() => useRun('B', dateB)} onUnmeasured={dateB <= today ? () => markUnmeasured('B', dateB) : null} />
       <div className="text-[12px] text-muted mb-3 leading-snug px-0.5">Durées estimées à {state.settings.pace} /km (réglable dans les réglages). Les courses sont prévues le mardi et le vendredi ; la semaine de programme va du lundi au dimanche.</div>
 
       <div id="run-form" />
@@ -422,7 +429,9 @@ function Run() {
               <div key={d} className="flex items-center gap-2 py-2.5 hair first:border-0">
                 <div className="min-w-0 flex-1">
                   <div className="text-[14.5px] font-semibold">{fmtShort(d)} · {r.id === 'B' ? 'Tempo' : 'Z2'}</div>
-                  <div className="text-[13px] text-muted num">{fmtKm(num(r.km))} km · {fmtDur(r.sec)} · {fmtPace(r.sec, num(r.km))} /km{r.rpe ? ` · RPE ${r.rpe}` : ''}</div>
+                  {r.unmeasured
+                    ? <div className="text-[13px] text-muted">Faite, non mesurée{r.rpe ? ` · RPE ${r.rpe}` : ''}</div>
+                    : <div className="text-[13px] text-muted num">{fmtKm(num(r.km))} km · {fmtDur(r.sec)} · {fmtPace(r.sec, num(r.km))} /km{r.rpe ? ` · RPE ${r.rpe}` : ''}</div>}
                   {(r.elev || r.hr || r.hrMax || r.kcal || r.cad) && (
                     <div className="text-[12.5px] text-muted num">{[r.elev && `D+ ${r.elev} m`, r.hr && `${r.hr} bpm moy.`, r.hrMax && `${r.hrMax} max`, r.kcal && `${r.kcal} kcal`, r.cad && `${r.cad} spm`].filter(Boolean).join(' · ')}</div>
                   )}
