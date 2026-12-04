@@ -547,7 +547,7 @@ export function weekSummary(state, n, today = todayISO()) {
     const g = state.gym[d];
     if (g && Object.values(g.ex || {}).some((l) => l.some((s) => s.done))) gym++;
     const r = state.runs[d];
-    if (r && num(r.km) > 0) { km += num(r.km); up += num(r.elev) || 0; runSec += num(r.sec) || 0; runN++; }
+    if (r) { runN++; if (num(r.km) > 0) { km += num(r.km); up += num(r.elev) || 0; runSec += num(r.sec) || 0; } }
     const c = day.checkin;
     if (c) {
       const sl = num(c.sleep); if (sl > 0 && sl < 24) sleeps.push(sl);

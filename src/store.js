@@ -33,7 +33,7 @@ export const defaultState = () => ({
   weights: {},   // 'YYYY-MM-DD' → kg à jeun
   days: {},      // 'YYYY-MM-DD' → { meals:{id:true}, mealEdits:{id:{k,p,c,f,est}}, creatine, water, extras:[], pacerio:{steps,kcal,src}, checkin:{sleep,energy,note}, skipGym }
   gym: {},       // 'YYYY-MM-DD' → { s:'bas', ex:{ exId:[{kg,reps,done}] }, note }
-  runs: {},      // 'YYYY-MM-DD' → { id:'A'|'B', km, sec, rpe, hr, hrMax, elev, kcal, cad, note }
+  runs: {},      // 'YYYY-MM-DD' → { id:'A'|'B', km, sec, rpe, hr, hrMax, elev, kcal, cad, note, unmeasured? }
   supps: [{ id: 'creatine', name: 'Créatine monohydrate', dose: '5 g', price: '', weeks: '' }], // compléments suivis chaque jour
   equip: {},     // id → true
   shop: {},      // 'S<n>' → { id: true }
