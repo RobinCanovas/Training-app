@@ -785,6 +785,29 @@ with sync_playwright() as pw:
         ok('courbe par séance (sous-titre)', 'à chaque séance' in page12.locator('main').inner_text())
     ctx12.close()
 
+    # ───────────── Parcours 13 : vendredi 4 décembre, course faite sans mesure ─────────────
+    ctx13, page13 = make_context(browser, datetime.datetime(2026, 12, 4, 21, 5, 0))
+    page13.goto('https://app.test/')
+    page13.wait_for_selector('.app-header')
+
+    @step('Course faite sans mesure (sans Strava)')
+    def _():
+        tab(page13, 'Sport')
+        ok('Sport s’ouvre sur Course', page13.get_by_role('tab', name='Course', exact=True).get_attribute('aria-selected') == 'true')
+        btns = page13.get_by_role('button', name='Faite, sans mesure')
+        ok('un bouton par course passée ou du jour', btns.count() == 2)
+        btns.last.click()
+        ok('course notée faite, sans mesure', page13.get_by_text(re.compile('^Notée comme faite')).is_visible())
+        ok('chip Faite', page13.get_by_text('Faite', exact=True).count() >= 1)
+        ok('liste des dernières courses', page13.get_by_text('Faite, non mesurée').is_visible())
+        ok('plus qu’un bouton sans mesure', page13.get_by_role('button', name='Faite, sans mesure').count() == 1)
+        tab(page13, 'Aujourd’hui')
+        ok('Aujourd’hui : course faite', page13.get_by_text('Faite', exact=True).first.is_visible())
+        tab(page13, 'Stats')
+        ok('Stats : une sortie comptée', '1 sortie' in page13.locator('main').inner_text())
+        shot(page13, '55_run_unmeasured.png')
+    ctx13.close()
+
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
     page4.wait_for_selector('.app-header')
