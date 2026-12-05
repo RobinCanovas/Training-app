@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, Btn, Chip, Icon, Meter, Segmented, NumInput, Field, Empty, Modal, toast, cx } from '../ui.jsx';
 import { A, useAppState, getState } from '../store.js';
 import { timer } from '../timer.jsx';
-import { SESSIONS, SESSION_ORDER, EXERCISES, WEEK_PLAN, prescribe, parseRange, weekInfo, RUN_PLAN, RUN_ZONES, PHASES, PROGRESSION_RULES, WEEKS, START_DATE, estMinutes, parsePace } from '../data/program.js';
+import { SESSIONS, SESSION_ORDER, EXERCISES, SUBSTITUTES, WEEK_PLAN, prescribe, parseRange, weekInfo, RUN_PLAN, RUN_ZONES, PHASES, PROGRESSION_RULES, WEEKS, START_DATE, estMinutes, parsePace } from '../data/program.js';
 import { todayISO, weekIndex, clampWeek, weekStart, weekEnd, addDays, fmtDM, fmtShort, fmtNum, dow } from '../lib/dates.js';
 import { scheduleFor, scheduleOn, lastLogFor, suggestLoad, num, sum, runKcal, parseRunText, latestWeight } from '../lib/calc.js';
 
@@ -44,8 +44,10 @@ function SetRow({ i, set, bw, unit, onChange, onToggle }) {
   );
 }
 
-function ExerciseCard({ state, date, item, n, last }) {
+function ExerciseCard({ state, date, item, n, last, onSwap }) {
   const E = EXERCISES[item.ex];
+  const slot = item.from || item.ex;
+  const [swapOpen, setSwapOpen] = useState(false);
   const pr = prescribe(item, n);
   const sets = state.gym[date]?.ex?.[item.ex] || [];
   const prev = useMemo(() => lastLogFor(state, item.ex, date), [state.gym, item.ex, date]);
@@ -53,6 +55,8 @@ function ExerciseCard({ state, date, item, n, last }) {
   const [info, setInfo] = useState(false);
   const done = sets.filter((s) => s.done).length;
   const unit = E.unit || 'reps';
+  const options = [...(item.from ? [item.from] : []), ...(SUBSTITUTES[slot] || [])].filter((id, i, a) => id !== item.ex && a.indexOf(id) === i);
+  const canSwap = done === 0 && options.length > 0;
 
   const toggle = (i) => {
     const s = sets[i];
@@ -85,9 +89,22 @@ function ExerciseCard({ state, date, item, n, last }) {
           </div>
           <div className="flex items-center gap-1.5 flex-none">
             <Chip tone={done === sets.length && sets.length ? 'good' : undefined} className="num">{done}/{sets.length}</Chip>
+            {canSwap && <button type="button" aria-label="Remplacer l’exercice" aria-expanded={swapOpen} onClick={() => setSwapOpen(!swapOpen)} className="w-9 h-9 rounded-lg bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Repeat" size={16} /></button>}
             <button type="button" aria-label="Consignes d’exécution" aria-expanded={info} onClick={() => setInfo(!info)} className="w-9 h-9 rounded-lg bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Info" size={17} /></button>
           </div>
         </div>
+        {item.from && <div className="mt-1.5 text-[12.5px] text-muted">Remplace : {EXERCISES[item.from].name}</div>}
+        {swapOpen && canSwap && (
+          <div className="mt-2 grid gap-1.5" role="group" aria-label="Exercices de remplacement">
+            {options.map((id) => (
+              <button key={id} type="button" onClick={() => { setSwapOpen(false); onSwap(item, id); }} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[44px] text-left">
+                <span className="text-[14.5px] font-semibold min-w-0">{id === item.from ? `Revenir à : ${EXERCISES[id].name}` : EXERCISES[id].name}</span>
+                <Icon name="ChevronRight" size={16} className="text-muted flex-none" />
+              </button>
+            ))}
+            <div className="text-[12px] text-muted leading-snug">Possible tant qu’aucune série n’est validée sur cet exercice.</div>
+          </div>
+        )}
         {info && <div className="mt-2 rounded-xl bg-raised px-3 py-2.5 text-[13.5px] leading-snug text-muted">{E.cue}</div>}
         <div className="mt-2 text-[13px] leading-snug">
           {prev && <div className="text-muted num">Dernière fois ({fmtDM(prev.date)}) : {prev.sets.map((s) => (E.bw ? `${s.reps} s` : `${s.kg} × ${s.reps}`)).join(' · ')}</div>}
@@ -129,6 +146,7 @@ function Gym({ ui, setUi }) {
   const sch = scheduleOn(state, date);
   const sid = log?.s || ui.session || (sch?.type === 'gym' ? sch.id : nextGymSession(state, date));
   const S = SESSIONS[sid];
+  const items = S.items.map((it) => (log?.swap?.[it.ex] ? { ...it, ex: log.swap[it.ex], from: it.ex } : it));
   const n = clampWeek(weekIndex(date));
   const wi = weekInfo(n);
   useWakeLock(!!log && date === today);
@@ -139,10 +157,26 @@ function Gym({ ui, setUi }) {
   const [asking, setAsking] = useState(false);
   const E_ = EXERCISES;
   const filled = (it) => (log?.ex?.[it.ex] || []).map((st, i) => ({ st, i })).filter(({ st }) => !st.done && Number.isFinite(num(st.reps)) && (E_[it.ex].bw || Number.isFinite(num(st.kg))));
-  const pending = log ? S.items.reduce((a, it) => a + filled(it).length, 0) : 0;
+  const pending = log ? items.reduce((a, it) => a + filled(it).length, 0) : 0;
   const volume = allSets.filter((s) => s.done).reduce((a, s) => a + (Number.isFinite(num(s.kg)) ? num(s.kg) : 0) * (Number.isFinite(num(s.reps)) ? num(s.reps) : 0), 0);
+  const swapExercise = (it, newId) => {
+    const slotId = it.from || it.ex;
+    const slot = S.items.find((z) => z.ex === slotId);
+    const pr = prescribe(slot, n);
+    const E = EXERCISES[newId];
+    const sug = suggestLoad(lastLogFor(getState(), newId, date), pr.reps, E.inc, E.bw);
+    const [lo, hi] = parseRange(pr.reps);
+    const sets = Array.from({ length: pr.sets }, () => ({ kg: E.bw ? '' : (sug.kg ?? ''), reps: String(E.bw ? lo : hi), done: false }));
+    const ex = { ...log.ex };
+    delete ex[it.ex];
+    ex[newId] = sets;
+    const swap = { ...(log.swap || {}) };
+    if (newId === slotId) delete swap[slotId]; else swap[slotId] = newId;
+    A.setGym(date, { ...log, ex, swap });
+    toast(newId === slotId ? `Retour à ${E.name}` : `Remplacé par : ${E.name}`, 'good');
+  };
   const finish = (validate) => {
-    if (validate) for (const it of S.items) for (const { i } of filled(it)) A.setSet(date, it.ex, i, { done: true });
+    if (validate) for (const it of items) for (const { i } of filled(it)) A.setSet(date, it.ex, i, { done: true });
     A.finishGym(date, true);
     setAsking(false);
     toast('Séance terminée, bien joué', 'good');
@@ -198,7 +232,7 @@ function Gym({ ui, setUi }) {
               <Meter value={doneSets} max={allSets.length} done={doneSets === allSets.length && allSets.length > 0} height={10} />
             </div>
           </Card>
-          {S.items.map((it, i) => <ExerciseCard key={it.ex} state={state} date={date} item={it} n={n} last={i === S.items.length - 1} />)}
+          {items.map((it, i) => <ExerciseCard key={it.from || it.ex} state={state} date={date} item={it} n={n} last={i === items.length - 1} onSwap={swapExercise} />)}
           <Card title="Note de séance" icon="NotebookPen">
             <textarea className="inp py-2.5 min-h-[84px]" placeholder="Sensations, douleur, énergie, sommeil…" value={log.note || ''} onChange={(e) => A.patchGym(date, { note: e.target.value })} aria-label="Note de séance" />
           </Card>
@@ -218,7 +252,7 @@ function Gym({ ui, setUi }) {
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div><div className="num text-[22px] font-bold">{doneSets}</div><div className="text-[12px] text-muted">séries</div></div>
                 <div><div className="num text-[22px] font-bold">{Math.round(volume).toLocaleString('fr-FR')}</div><div className="text-[12px] text-muted">kg soulevés</div></div>
-                <div><div className="num text-[22px] font-bold">{S.items.filter((it) => (log.ex[it.ex] || []).some((x) => x.done)).length}/{S.items.length}</div><div className="text-[12px] text-muted">exercices</div></div>
+                <div><div className="num text-[22px] font-bold">{items.filter((it) => (log.ex[it.ex] || []).some((x) => x.done)).length}/{items.length}</div><div className="text-[12px] text-muted">exercices</div></div>
               </div>
               <div className="text-[12.5px] text-muted leading-snug mt-2.5">Prochain objectif : mange dans l’heure (shake ou repas), les protéines comptent. La prochaine séance partira de ces charges.</div>
               <button type="button" className="mt-2 text-[13px] text-muted underline decoration-dotted underline-offset-2 min-h-[36px]" onClick={() => A.finishGym(date, false)}>Rouvrir la séance</button>

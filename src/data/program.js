@@ -58,6 +58,8 @@ export const EXERCISES = {
   tirhor: { name: 'Tirage horizontal à la poulie', inc: 2.5, cue: 'Dos droit, tire vers le nombril, serre les omoplates 1 s, revient sans arrondir le dos.' },
   hipthrust: { name: 'Hip thrust (barre)', inc: 5, cue: 'Haut du dos sur le banc, menton rentré. Pousse avec les talons, serre les fessiers 1 s en haut. Protège les hanches avec un coussin.' },
   facepull: { name: 'Face pull (poulie corde)', inc: 2.5, cue: 'Poulie à hauteur du visage, tire vers le visage en écartant les coudes, rotation externe en fin de mouvement.' },
+  rdlh: { name: 'Soulevé de terre roumain haltères', inc: 2, cue: 'Un haltère dans chaque main, genoux à peine fléchis. Bascule le bassin vers l’arrière, dos plat, descends les haltères le long des jambes jusqu’à l’étirement des ischios, puis remonte en serrant les fessiers. Charge = par haltère.' },
+  hipthrustm: { name: 'Hip thrust (machine ou Smith)', inc: 5, cue: 'Haut du dos sur le banc, pieds à plat, menton rentré. Pousse avec les talons, serre les fessiers 1 s en haut, descends contrôlé. Coussin sur les hanches si la barre les gêne.' },
   crunch: { name: 'Crunch à la poulie', inc: 2.5, cue: 'Arrondis le dos en rapprochant les côtes du bassin. Ne tire pas avec les bras.' },
 };
 
@@ -103,6 +105,21 @@ export const SESSIONS = {
   },
 };
 export const SESSION_ORDER = ['bas', 'haut', 'full'];
+
+/** Remplaçants proposés pour un exercice (gêne, douleur, matériel absent : pas de barre libre, etc.). */
+export const SUBSTITUTES = {
+  squat: ['presse', 'rdlh', 'hipthrustm', 'legcurl'],
+  squatav: ['rdlh', 'hipthrustm', 'legcurl', 'presse'],
+  presse: ['rdlh', 'hipthrustm', 'legcurl'],
+  rdl: ['rdlh', 'hipthrustm', 'legcurl'],
+  hipthrust: ['hipthrustm', 'rdlh', 'legcurl'],
+  legcurl: ['rdlh', 'hipthrustm'],
+  dc: ['incline'],
+  incline: ['dc'],
+  rowing: ['tirhor'],
+  tirhor: ['rowing'],
+  tirage: ['tirhor', 'rowing'],
+};
 
 // Charges clés suivies dans les courbes
 export const KEY_LIFTS = [
