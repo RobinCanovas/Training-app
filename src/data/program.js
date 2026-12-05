@@ -170,20 +170,20 @@ const FAVORIS = {
 
 /** Groupes musculaires : tout exercice d'un groupe peut en remplacer un autre (« also » = groupes proches proposés ensuite). */
 export const GROUPES = [
-  { id: 'quad', ex: ['squat', 'squatav', 'gobelet', 'smithsq', 'hack', 'presse', 'bulgare', 'fentes', 'legext'], also: ['hinge', 'glute'] },
-  { id: 'hinge', ex: ['rdl', 'rdlh', 'hyper', 'legcurl', 'pullthr'], also: ['glute', 'quad'] },
-  { id: 'glute', ex: ['hipthrust', 'hipthrustm', 'hiptd', 'pullthr', 'abduc'], also: ['hinge', 'quad'] },
-  { id: 'chest', ex: ['dc', 'incline', 'dch', 'dcs', 'incs', 'pecpress', 'pecfly', 'dips'], also: [] },
-  { id: 'vpull', ex: ['tirage', 'tirneutre', 'tractions', 'pullpoulie'], also: ['hpull'] },
-  { id: 'hpull', ex: ['rowing', 'tirhor', 'row1', 'rowlarge'], also: ['vpull'] },
-  { id: 'shoulder', ex: ['militaire', 'milsm', 'epm', 'arnold'], also: [] },
-  { id: 'lateral', ex: ['lateral', 'latpoulie', 'latm'], also: [] },
-  { id: 'rear', ex: ['facepull', 'oiseau', 'oiseaup', 'rowlarge'], also: [] },
-  { id: 'biceps', ex: ['curl', 'marteau', 'curlinc', 'curlpoulie', 'pupitre'], also: [] },
-  { id: 'triceps', ex: ['triceps', 'tricnuque', 'skull', 'tric1', 'dipsm'], also: [] },
-  { id: 'calves', ex: ['mollets', 'mollass', 'mollpresse', 'mollunil'], also: [] },
-  { id: 'abs', ex: ['crunch', 'crunchm', 'relev'], also: [] },
-  { id: 'core', ex: ['planche', 'plateral'], also: [] },
+  { id: 'quad', label: 'Quadriceps', ex: ['squat', 'squatav', 'gobelet', 'smithsq', 'hack', 'presse', 'bulgare', 'fentes', 'legext'], also: ['hinge', 'glute'] },
+  { id: 'hinge', label: 'Ischios et lombaires', ex: ['rdl', 'rdlh', 'hyper', 'legcurl', 'pullthr'], also: ['glute', 'quad'] },
+  { id: 'glute', label: 'Fessiers', ex: ['hipthrust', 'hipthrustm', 'hiptd', 'pullthr', 'abduc'], also: ['hinge', 'quad'] },
+  { id: 'chest', label: 'Pectoraux', ex: ['dc', 'incline', 'dch', 'dcs', 'incs', 'pecpress', 'pecfly', 'dips'], also: [] },
+  { id: 'vpull', label: 'Dos : tirages verticaux', ex: ['tirage', 'tirneutre', 'tractions', 'pullpoulie'], also: ['hpull'] },
+  { id: 'hpull', label: 'Dos : rowings', ex: ['rowing', 'tirhor', 'row1', 'rowlarge'], also: ['vpull'] },
+  { id: 'shoulder', label: 'Épaules : développés', ex: ['militaire', 'milsm', 'epm', 'arnold'], also: [] },
+  { id: 'lateral', label: 'Épaules : élévations latérales', ex: ['lateral', 'latpoulie', 'latm'], also: [] },
+  { id: 'rear', label: 'Arrière d’épaules', ex: ['facepull', 'oiseau', 'oiseaup', 'rowlarge'], also: [] },
+  { id: 'biceps', label: 'Biceps', ex: ['curl', 'marteau', 'curlinc', 'curlpoulie', 'pupitre'], also: [] },
+  { id: 'triceps', label: 'Triceps', ex: ['triceps', 'tricnuque', 'skull', 'tric1', 'dipsm'], also: [] },
+  { id: 'calves', label: 'Mollets', ex: ['mollets', 'mollass', 'mollpresse', 'mollunil'], also: [] },
+  { id: 'abs', label: 'Abdos', ex: ['crunch', 'crunchm', 'relev'], also: [] },
+  { id: 'core', label: 'Gainage', ex: ['planche', 'plateral'], also: [] },
 ];
 
 /** Remplaçants proposés pour un exercice : favoris, puis son groupe, puis les groupes proches. */
@@ -285,3 +285,12 @@ export const parsePace = (s) => {
   const m = String(s).match(/^(\d{1,2})[:'](\d{2})$/);
   return m ? Number(m[1]) * 60 + Number(m[2]) : 390;
 };
+
+/** Exercice ajouté à une séance en plus du programme : 3 séries, fourchette selon le type d'exercice. */
+export function extraItem(id) {
+  const E = EXERCISES[id];
+  const g = GROUPES.find((z) => z.ex.includes(id))?.id;
+  const light = ['calves', 'lateral', 'rear', 'abs'].includes(g) || id === 'legext';
+  const reps = E.bw ? '30–45 s' : light ? '12–15' : '10–12';
+  return { ex: id, sets: [3, 3, 3], reps: [reps, reps, reps], rest: E.bw || light ? 60 : 90, extra: true };
+}

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, Btn, Chip, Icon, Meter, Segmented, NumInput, Field, Empty, Modal, toast, cx } from '../ui.jsx';
 import { A, useAppState, getState } from '../store.js';
 import { timer } from '../timer.jsx';
-import { SESSIONS, SESSION_ORDER, EXERCISES, SUBSTITUTES, WEEK_PLAN, prescribe, parseRange, weekInfo, RUN_PLAN, RUN_ZONES, PHASES, PROGRESSION_RULES, WEEKS, START_DATE, estMinutes, parsePace } from '../data/program.js';
+import { SESSIONS, SESSION_ORDER, EXERCISES, SUBSTITUTES, GROUPES, extraItem, WEEK_PLAN, prescribe, parseRange, weekInfo, RUN_PLAN, RUN_ZONES, PHASES, PROGRESSION_RULES, WEEKS, START_DATE, estMinutes, parsePace } from '../data/program.js';
 import { todayISO, weekIndex, clampWeek, weekStart, weekEnd, addDays, fmtDM, fmtShort, fmtNum, dow } from '../lib/dates.js';
 import { scheduleFor, scheduleOn, lastLogFor, suggestLoad, num, sum, runKcal, parseRunText, latestWeight } from '../lib/calc.js';
 
@@ -29,6 +29,40 @@ function startSession(date, sid, n) {
   A.setGym(date, { s: sid, ex, note: '' });
 }
 
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function AddExercise({ state, date, taken, q, setQ, onPick, onClose }) {
+  const seen = new Set();
+  const query = norm(q.trim());
+  const groups = GROUPES.map((g) => ({
+    id: g.id, label: g.label,
+    ids: g.ex.filter((id) => !taken.has(id) && !seen.has(id) && (seen.add(id), true) && (!query || norm(EXERCISES[id].name).includes(query))),
+  })).filter((g) => g.ids.length > 0);
+  return (
+    <Card title="Ajouter un exercice" icon="Plus">
+      <input className="inp mb-2.5" placeholder="Chercher (ex. extension, curl, presse…)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Chercher un exercice" />
+      <div className="max-h-[55vh] overflow-y-auto overscroll-contain grid gap-1.5" role="group" aria-label="Exercices à ajouter">
+        {groups.length === 0 && <div className="text-[13.5px] text-muted py-2">Aucun exercice ne correspond.</div>}
+        {groups.map((g) => (
+          <div key={g.id} className="grid gap-1.5">
+            <div className="lbl text-[11px] mt-1.5">{g.label}</div>
+            {g.ids.map((id) => (
+              <button key={id} type="button" onClick={() => onPick(id)} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 py-2 min-h-[48px] text-left">
+                <span className="min-w-0">
+                  <span className="block text-[14.5px] font-semibold leading-tight">{EXERCISES[id].name}</span>
+                  <span className="block text-[12px] text-muted num mt-0.5">{lastLoad(state, id, date)}{EXERCISES[id].barre ? ' · barre libre' : ''}</span>
+                </span>
+                <Icon name="Plus" size={16} className="text-muted flex-none" />
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <Btn variant="ghost" className="w-full mt-2.5" onClick={onClose}>Annuler</Btn>
+    </Card>
+  );
+}
+
 // ───────────── Carnet de salle ─────────────
 function SetRow({ i, set, bw, unit, onChange, onToggle }) {
   return (
@@ -44,7 +78,16 @@ function SetRow({ i, set, bw, unit, onChange, onToggle }) {
   );
 }
 
-function ExerciseCard({ state, date, item, n, last, onSwap }) {
+/** Dernière charge connue d'un exercice (le carnet garde l'historique de chacun). */
+function lastLoad(state, id, date) {
+  const l = lastLogFor(state, id, date);
+  if (!l) return 'Jamais fait';
+  const X = EXERCISES[id];
+  const best = X.bw ? l.sets.reduce((a, s) => (num(s.reps) > num(a.reps) ? s : a), l.sets[0]) : l.sets.reduce((a, s) => (num(s.kg) > num(a.kg) ? s : a), l.sets[0]);
+  return `${fmtDM(l.date)} : ${X.bw ? `${best.reps} s` : `${best.kg} kg × ${best.reps}`}`;
+}
+
+function ExerciseCard({ state, date, item, n, last, onSwap, onRemove, taken }) {
   const E = EXERCISES[item.ex];
   const slot = item.from || item.ex;
   const [swapOpen, setSwapOpen] = useState(false);
@@ -56,17 +99,9 @@ function ExerciseCard({ state, date, item, n, last, onSwap }) {
   const done = sets.filter((s) => s.done).length;
   const unit = E.unit || 'reps';
   const options = [...(item.from ? [item.from] : []), ...(SUBSTITUTES[slot] || [])]
-    .filter((id, i, a) => id !== item.ex && a.indexOf(id) === i)
+    .filter((id, i, a) => id !== item.ex && a.indexOf(id) === i && (id === item.from || !taken.has(id)))
     .sort((a, b) => Number(!!EXERCISES[a].barre) - Number(!!EXERCISES[b].barre));
-  // Dernière charge connue d'un remplaçant : le carnet garde l'historique de chaque exercice
-  const lastOf = (id) => {
-    const l = lastLogFor(state, id, date);
-    if (!l) return 'Jamais fait';
-    const X = EXERCISES[id];
-    const best = X.bw ? l.sets.reduce((a, s) => (num(s.reps) > num(a.reps) ? s : a), l.sets[0]) : l.sets.reduce((a, s) => (num(s.kg) > num(a.kg) ? s : a), l.sets[0]);
-    return `${fmtDM(l.date)} : ${X.bw ? `${best.reps} s` : `${best.kg} kg × ${best.reps}`}`;
-  };
-  const canSwap = done === 0 && options.length > 0;
+  const canSwap = done === 0 && !item.extra && options.length > 0;
 
   const toggle = (i) => {
     const s = sets[i];
@@ -99,18 +134,20 @@ function ExerciseCard({ state, date, item, n, last, onSwap }) {
           </div>
           <div className="flex items-center gap-1.5 flex-none">
             <Chip tone={done === sets.length && sets.length ? 'good' : undefined} className="num">{done}/{sets.length}</Chip>
+            {item.extra && done === 0 && <button type="button" aria-label="Retirer l’exercice ajouté" onClick={() => onRemove(item)} className="w-9 h-9 rounded-lg bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Trash2" size={16} /></button>}
             {canSwap && <button type="button" aria-label="Remplacer l’exercice" aria-expanded={swapOpen} onClick={() => setSwapOpen(!swapOpen)} className="w-9 h-9 rounded-lg bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Repeat" size={16} /></button>}
             <button type="button" aria-label="Consignes d’exécution" aria-expanded={info} onClick={() => setInfo(!info)} className="w-9 h-9 rounded-lg bg-raised border border-line inline-flex items-center justify-center text-muted"><Icon name="Info" size={17} /></button>
           </div>
         </div>
         {item.from && <div className="mt-1.5 text-[12.5px] text-muted">Remplace : {EXERCISES[item.from].name}</div>}
+        {item.extra && <div className="mt-1.5 text-[12.5px] text-muted">Exercice ajouté à la séance</div>}
         {swapOpen && canSwap && (
           <div className="mt-2 grid gap-1.5 max-h-[55vh] overflow-y-auto overscroll-contain" role="group" aria-label="Exercices de remplacement">
             {options.map((id) => (
               <button key={id} type="button" onClick={() => { setSwapOpen(false); onSwap(item, id); }} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 py-2 min-h-[48px] text-left">
                 <span className="min-w-0">
                   <span className="block text-[14.5px] font-semibold leading-tight">{id === item.from ? `Revenir à : ${EXERCISES[id].name}` : EXERCISES[id].name}</span>
-                  <span className="block text-[12px] text-muted num mt-0.5">{lastOf(id)}{EXERCISES[id].barre ? ' · barre libre' : ''}</span>
+                  <span className="block text-[12px] text-muted num mt-0.5">{lastLoad(state, id, date)}{EXERCISES[id].barre ? ' · barre libre' : ''}</span>
                 </span>
                 <Icon name="ChevronRight" size={16} className="text-muted flex-none" />
               </button>
@@ -159,7 +196,8 @@ function Gym({ ui, setUi }) {
   const sch = scheduleOn(state, date);
   const sid = log?.s || ui.session || (sch?.type === 'gym' ? sch.id : nextGymSession(state, date));
   const S = SESSIONS[sid];
-  const items = S.items.map((it) => (log?.swap?.[it.ex] ? { ...it, ex: log.swap[it.ex], from: it.ex } : it));
+  const items = [...S.items.map((it) => (log?.swap?.[it.ex] ? { ...it, ex: log.swap[it.ex], from: it.ex } : it)), ...(log?.add || []).map((id) => extraItem(id))];
+  const taken = new Set([...items.map((it) => it.ex), ...S.items.map((it) => it.ex)]);
   const n = clampWeek(weekIndex(date));
   const wi = weekInfo(n);
   useWakeLock(!!log && date === today);
@@ -168,6 +206,8 @@ function Gym({ ui, setUi }) {
   const allSets = log ? Object.values(log.ex || {}).flat() : [];
   const doneSets = allSets.filter((s) => s.done).length;
   const [asking, setAsking] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState('');
   const E_ = EXERCISES;
   const filled = (it) => (log?.ex?.[it.ex] || []).map((st, i) => ({ st, i })).filter(({ st }) => !st.done && Number.isFinite(num(st.reps)) && (E_[it.ex].bw || Number.isFinite(num(st.kg))));
   const pending = log ? items.reduce((a, it) => a + filled(it).length, 0) : 0;
@@ -187,6 +227,23 @@ function Gym({ ui, setUi }) {
     if (newId === slotId) delete swap[slotId]; else swap[slotId] = newId;
     A.setGym(date, { ...log, ex, swap });
     toast(newId === slotId ? `Retour à ${E.name}` : `Remplacé par : ${E.name}`, 'good');
+  };
+  const addExercise = (id) => {
+    const it = extraItem(id);
+    const pr = prescribe(it, n);
+    const E = EXERCISES[id];
+    const sug = suggestLoad(lastLogFor(getState(), id, date), pr.reps, E.inc, E.bw);
+    const [lo, hi] = parseRange(pr.reps);
+    const sets = Array.from({ length: pr.sets }, () => ({ kg: E.bw ? '' : (sug.kg ?? ''), reps: String(E.bw ? lo : hi), done: false }));
+    A.setGym(date, { ...log, ex: { ...log.ex, [id]: sets }, add: [...(log.add || []), id] });
+    setAdding(false);
+    setQ('');
+    toast(`Ajouté : ${E.name}`, 'good');
+  };
+  const removeExtra = (it) => {
+    const ex = { ...log.ex };
+    delete ex[it.ex];
+    A.setGym(date, { ...log, ex, add: (log.add || []).filter((z) => z !== it.ex) });
   };
   const finish = (validate) => {
     if (validate) for (const it of items) for (const { i } of filled(it)) A.setSet(date, it.ex, i, { done: true });
@@ -245,7 +302,8 @@ function Gym({ ui, setUi }) {
               <Meter value={doneSets} max={allSets.length} done={doneSets === allSets.length && allSets.length > 0} height={10} />
             </div>
           </Card>
-          {items.map((it, i) => <ExerciseCard key={it.from || it.ex} state={state} date={date} item={it} n={n} last={i === items.length - 1} onSwap={swapExercise} />)}
+          {items.map((it, i) => <ExerciseCard key={it.from || it.ex} state={state} date={date} item={it} n={n} last={i === items.length - 1} onSwap={swapExercise} onRemove={removeExtra} taken={taken} />)}
+          {!log.finished && (adding ? <AddExercise state={state} date={date} taken={taken} q={q} setQ={setQ} onPick={addExercise} onClose={() => { setAdding(false); setQ(''); }} /> : <Btn className="w-full mb-3" icon="Plus" onClick={() => setAdding(true)}>Ajouter un exercice</Btn>)}
           <Card title="Note de séance" icon="NotebookPen">
             <textarea className="inp py-2.5 min-h-[84px]" placeholder="Sensations, douleur, énergie, sommeil…" value={log.note || ''} onChange={(e) => A.patchGym(date, { note: e.target.value })} aria-label="Note de séance" />
           </Card>
