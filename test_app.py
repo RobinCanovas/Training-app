@@ -809,7 +809,10 @@ with sync_playwright() as pw:
     ctx13.close()
 
     # ───────────── Parcours 14 : samedi 5 décembre, Full Body sans squat (remplacement d'un exercice) ─────────────
-    ctx14, page14 = make_context(browser, datetime.datetime(2026, 12, 5, 17, 0, 0))
+    hist14 = {'state': {'v': 1, 'settings': {}, 'weights': {}, 'days': {}, 'runs': {}, 'equip': {}, 'shop': {}, 'blood': {},
+              'gym': {'2026-12-03': {'s': 'bas', 'ex': {'legcurl': [{'kg': '30', 'reps': '12', 'done': True}] * 3, 'presse': [{'kg': '100', 'reps': '10', 'done': True}] * 3}, 'note': ''}}},
+              'meta': {'t': {}}}
+    ctx14, page14 = make_context(browser, datetime.datetime(2026, 12, 5, 17, 0, 0), seed_ls=hist14)
     page14.goto('https://app.test/')
     page14.wait_for_selector('.app-header')
 
@@ -821,14 +824,20 @@ with sync_playwright() as pw:
         page14.get_by_role('button', name='Démarrer la séance').click()
         ok('roumain haltères en premier', page14.get_by_role('heading', name='Soulevé de terre roumain haltères').is_visible())
         page14.get_by_role('button', name='Remplacer l’exercice').first.click()
-        ok('remplaçants proposés', page14.get_by_role('button', name='Leg curl (assis ou couché)').is_visible() and page14.get_by_role('button', name='Squat avant (ou goblet squat lourd)').is_visible())
-        page14.get_by_role('button', name='Leg curl (assis ou couché)').click()
+        ok('remplaçants proposés', page14.get_by_role('button', name=re.compile('Leg curl')).is_visible() and page14.get_by_role('button', name=re.compile('Squat avant')).is_visible())
+        nopt = page14.get_by_role('group', name='Exercices de remplacement').get_by_role('button').count()
+        ok('beaucoup de remplaçants', nopt >= 12, str(nopt))
+        ok('dernière charge affichée', page14.get_by_text(re.compile('3 déc.* : 30 kg × 12')).is_visible() and page14.get_by_text(re.compile('3 déc.* : 100 kg × 10')).is_visible())
+        ok('jamais fait indiqué', page14.get_by_text('Jamais fait').count() >= 5)
+        ok('barre libre signalée', page14.get_by_text(re.compile('barre libre')).count() >= 1)
+        page14.get_by_role('button', name=re.compile('Leg curl')).click()
         ok('exercice remplacé', page14.get_by_role('heading', name='Leg curl (assis ou couché)').is_visible())
+        ok('charge reprise de la dernière fois, avec la progression', page14.get_by_label('Charge série 1').first.input_value() == '32.5', page14.get_by_label('Charge série 1').first.input_value())
         ok('roumain retiré du carnet', page14.get_by_role('heading', name='Soulevé de terre roumain haltères').count() == 0)
         ok('rappel de ce qui est remplacé', page14.get_by_text('Remplace : Soulevé de terre roumain haltères').is_visible())
         swap_btns = page14.get_by_role('button', name='Remplacer l’exercice')
         before = swap_btns.count()
-        ok('boutons de remplacement sur les exercices remplaçables', before == 5, str(before))
+        ok('bouton de remplacement sur chaque exercice', before == 6, str(before))
         page14.get_by_label('Charge série 1').first.fill('20')
         page14.get_by_role('button', name='Valider la série 1').first.click()
         ok('plus de remplacement après une série validée', swap_btns.count() == before - 1, str(swap_btns.count()))
