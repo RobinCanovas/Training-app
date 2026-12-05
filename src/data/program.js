@@ -60,6 +60,7 @@ export const EXERCISES = {
   facepull: { name: 'Face pull (poulie corde)', inc: 2.5, cue: 'Poulie à hauteur du visage, tire vers le visage en écartant les coudes, rotation externe en fin de mouvement.' },
   rdlh: { name: 'Soulevé de terre roumain haltères', inc: 2, cue: 'Un haltère dans chaque main, genoux à peine fléchis. Bascule le bassin vers l’arrière, dos plat, descends les haltères le long des jambes jusqu’à l’étirement des ischios, puis remonte en serrant les fessiers. Charge = par haltère.' },
   hipthrustm: { name: 'Hip thrust (machine ou Smith)', inc: 5, cue: 'Haut du dos sur le banc, pieds à plat, menton rentré. Pousse avec les talons, serre les fessiers 1 s en haut, descends contrôlé. Coussin sur les hanches si la barre les gêne.' },
+  oiseau: { name: 'Oiseau (machine pec deck inversé ou haltères)', inc: 2, cue: 'Poitrine appuyée ou buste penché, bras presque tendus, écarte les bras en serrant les omoplates 1 s, retour contrôlé. Charge légère : on cherche l’arrière des épaules, pas l’élan.' },
   crunch: { name: 'Crunch à la poulie', inc: 2.5, cue: 'Arrondis le dos en rapprochant les côtes du bassin. Ne tire pas avec les bras.' },
 };
 
@@ -95,10 +96,10 @@ export const SESSIONS = {
     id: 'full', name: 'Full Body', short: 'Full Body', day: 'Samedi', duration: '65 min',
     focus: 'Tout le corps, volume modéré (jambes plus légères que mercredi)',
     items: [
-      it('squatav', [3, 3, 3], ['8–10', '8–10', '6–8'], 150),
+      it('rdlh', [3, 3, 3], ['10–12', '10–12', '8–10'], 150),
       it('incline', [3, 3, 4], ['8–10', '8–10', '8–10'], 120),
       it('tirhor', [3, 3, 3], ['10–12', '10–12', '10–12'], 90),
-      it('hipthrust', [3, 3, 4], ['8–10', '8–10', '8–10'], 120),
+      it('hipthrustm', [3, 3, 4], ['8–10', '8–10', '8–10'], 120),
       it('facepull', [3, 3, 3], ['12–15', '12–15', '12–15'], 60),
       it('crunch', [3, 3, 3], ['12–15', '12–15', '12–15'], 60),
     ],
@@ -114,6 +115,10 @@ export const SUBSTITUTES = {
   rdl: ['rdlh', 'hipthrustm', 'legcurl'],
   hipthrust: ['hipthrustm', 'rdlh', 'legcurl'],
   legcurl: ['rdlh', 'hipthrustm'],
+  rdlh: ['squatav', 'hipthrustm', 'legcurl', 'presse'],
+  hipthrustm: ['hipthrust', 'rdlh', 'legcurl'],
+  facepull: ['oiseau'],
+  oiseau: ['facepull'],
   dc: ['incline'],
   incline: ['dc'],
   rowing: ['tirhor'],
