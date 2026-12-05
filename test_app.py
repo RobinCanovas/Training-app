@@ -808,6 +808,31 @@ with sync_playwright() as pw:
         shot(page13, '55_run_unmeasured.png')
     ctx13.close()
 
+    # ───────────── Parcours 14 : samedi 5 décembre, Full Body sans squat (remplacement d'un exercice) ─────────────
+    ctx14, page14 = make_context(browser, datetime.datetime(2026, 12, 5, 17, 0, 0))
+    page14.goto('https://app.test/')
+    page14.wait_for_selector('.app-header')
+
+    @step('Remplacer le squat avant par un exercice sans barre libre')
+    def _():
+        tab(page14, 'Sport')
+        page14.get_by_role('button', name='Démarrer la séance').click()
+        ok('squat avant au programme', page14.get_by_role('heading', name='Squat avant (ou goblet squat lourd)').is_visible())
+        page14.get_by_role('button', name='Remplacer l’exercice').first.click()
+        ok('remplaçants proposés', page14.get_by_role('button', name='Soulevé de terre roumain haltères').is_visible() and page14.get_by_role('button', name='Hip thrust (machine ou Smith)').is_visible())
+        page14.get_by_role('button', name='Soulevé de terre roumain haltères').click()
+        ok('exercice remplacé', page14.get_by_role('heading', name='Soulevé de terre roumain haltères').is_visible())
+        ok('squat avant retiré du carnet', page14.get_by_role('heading', name='Squat avant (ou goblet squat lourd)').count() == 0)
+        ok('rappel de ce qui est remplacé', page14.get_by_text('Remplace : Squat avant').is_visible())
+        swap_btns = page14.get_by_role('button', name='Remplacer l’exercice')
+        before = swap_btns.count()
+        ok('boutons de remplacement sur les exercices remplaçables', before == 4, str(before))
+        page14.get_by_label('Charge série 1').first.fill('12')
+        page14.get_by_role('button', name='Valider la série 1').first.click()
+        ok('plus de remplacement après une série validée', swap_btns.count() == before - 1, str(swap_btns.count()))
+        shot(page14, '56_swap_exercise.png')
+    ctx14.close()
+
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
     page4.wait_for_selector('.app-header')
