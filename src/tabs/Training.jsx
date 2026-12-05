@@ -55,7 +55,17 @@ function ExerciseCard({ state, date, item, n, last, onSwap }) {
   const [info, setInfo] = useState(false);
   const done = sets.filter((s) => s.done).length;
   const unit = E.unit || 'reps';
-  const options = [...(item.from ? [item.from] : []), ...(SUBSTITUTES[slot] || [])].filter((id, i, a) => id !== item.ex && a.indexOf(id) === i);
+  const options = [...(item.from ? [item.from] : []), ...(SUBSTITUTES[slot] || [])]
+    .filter((id, i, a) => id !== item.ex && a.indexOf(id) === i)
+    .sort((a, b) => Number(!!EXERCISES[a].barre) - Number(!!EXERCISES[b].barre));
+  // Dernière charge connue d'un remplaçant : le carnet garde l'historique de chaque exercice
+  const lastOf = (id) => {
+    const l = lastLogFor(state, id, date);
+    if (!l) return 'Jamais fait';
+    const X = EXERCISES[id];
+    const best = X.bw ? l.sets.reduce((a, s) => (num(s.reps) > num(a.reps) ? s : a), l.sets[0]) : l.sets.reduce((a, s) => (num(s.kg) > num(a.kg) ? s : a), l.sets[0]);
+    return `${fmtDM(l.date)} : ${X.bw ? `${best.reps} s` : `${best.kg} kg × ${best.reps}`}`;
+  };
   const canSwap = done === 0 && options.length > 0;
 
   const toggle = (i) => {
@@ -95,10 +105,13 @@ function ExerciseCard({ state, date, item, n, last, onSwap }) {
         </div>
         {item.from && <div className="mt-1.5 text-[12.5px] text-muted">Remplace : {EXERCISES[item.from].name}</div>}
         {swapOpen && canSwap && (
-          <div className="mt-2 grid gap-1.5" role="group" aria-label="Exercices de remplacement">
+          <div className="mt-2 grid gap-1.5 max-h-[55vh] overflow-y-auto overscroll-contain" role="group" aria-label="Exercices de remplacement">
             {options.map((id) => (
-              <button key={id} type="button" onClick={() => { setSwapOpen(false); onSwap(item, id); }} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[44px] text-left">
-                <span className="text-[14.5px] font-semibold min-w-0">{id === item.from ? `Revenir à : ${EXERCISES[id].name}` : EXERCISES[id].name}</span>
+              <button key={id} type="button" onClick={() => { setSwapOpen(false); onSwap(item, id); }} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 py-2 min-h-[48px] text-left">
+                <span className="min-w-0">
+                  <span className="block text-[14.5px] font-semibold leading-tight">{id === item.from ? `Revenir à : ${EXERCISES[id].name}` : EXERCISES[id].name}</span>
+                  <span className="block text-[12px] text-muted num mt-0.5">{lastOf(id)}{EXERCISES[id].barre ? ' · barre libre' : ''}</span>
+                </span>
                 <Icon name="ChevronRight" size={16} className="text-muted flex-none" />
               </button>
             ))}
