@@ -645,3 +645,42 @@ export function runKmByWeek(state) {
 }
 
 export { RUN_PLAN, weekStart, weekEnd };
+
+/**
+ * Idées pour combler le reste de la journée : une protéine + un féculent (+ un fruit)
+ * dont les calories approchent le prochain repas (au plus 1 000 kcal) et qui couvrent les protéines manquantes.
+ */
+export function suggestFill(remK, remP, quick, max = 3) {
+  const cap = Math.min(remK, 1000);
+  if (!(cap >= 300)) return [];
+  // Combinaisons de vrais repas salés : une viande ou des œufs, un féculent, un fruit
+  const pick = (ids) => quick.filter((q) => ids.includes(q.id));
+  const by = (g) => quick.filter((q) => q.group === g);
+  const prot = pick(['q-eggs4', 'q-omelet', 'q-thigh', 'q-chicken', 'q-tuna', 'q-steak']);
+  const fec = pick(['q-rice', 'q-riceraw', 'q-pasta', 'q-bread']);
+  const fruit = pick(['q-banana', 'q-clem', 'q-apple']);
+  const combos = [];
+  for (const a of prot) {
+    for (const b of fec) {
+      combos.push([a, b]);
+      for (const c of fruit) combos.push([a, b, c]);
+    }
+  }
+  for (const q of by('Repas')) combos.push([q]);
+  const tot = (cb) => cb.reduce((a, q) => ({ k: a.k + q.macros.k, p: a.p + q.macros.p, c: a.c + q.macros.c, f: a.f + q.macros.f }), { k: 0, p: 0, c: 0, f: 0 });
+  const rows = combos.map((cb) => {
+    const t = tot(cb);
+    const pk = remP > 0 ? Math.min(t.p, remP) / remP : 0;
+    return { items: cb, t, score: Math.abs(t.k - cap) / cap - 0.6 * pk };
+  }).filter((r) => r.t.k >= cap * 0.6 && r.t.k <= cap * 1.1 && r.t.k <= remK * 1.1).sort((a, b) => a.score - b.score);
+  const seen = new Set();
+  const out = [];
+  for (const r of rows) {
+    const key = r.items[0].id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ label: r.items.map((q) => q.label).join(' + '), k: Math.round(r.t.k), p: Math.round(r.t.p), c: Math.round(r.t.c), f: Math.round(r.t.f) });
+    if (out.length >= max) break;
+  }
+  return out;
+}
