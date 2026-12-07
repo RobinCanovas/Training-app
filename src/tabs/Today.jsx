@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
-import { Card, Btn, Chip, Icon, Meter, Ring, Modal, Field, NumInput, toast, useNow, useArm, cx, fmtK } from '../ui.jsx';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { Card, Btn, Chip, Icon, Meter, Ring, Segmented, Modal, Field, NumInput, toast, useNow, useArm, cx, fmtK } from '../ui.jsx';
 import { A, useAppState, saveFile, useSync } from '../store.js';
 import { MEALS, DAY_TYPES, QUICK, QUICK_GROUPS, RESCUE, rampFactor } from '../data/nutrition.js';
 import { FOODS, fmtQty } from '../data/foods.js';
@@ -8,7 +8,7 @@ import { todayISO, weekIndex, clampWeek, daysToTarget, fmtShort, fmtLong, dow, t
 import { measureStatus } from '../lib/body.js';
 import { buildIcs } from '../lib/ics.js';
 import { weekGoals, streak, nextMilestone } from '../lib/goals.js';
-import { latestWeight, targetOnDate, targetsFor, consumedFor, dayTypeFor, scheduleOn, num, parseHealthText, referenceActive, activeFor, weightTrend, mealMacros, mealAt, mealTime, suppOn, estimateMacros, scaleMacros, splitShares } from '../lib/calc.js';
+import { latestWeight, targetOnDate, targetsFor, consumedFor, dayTypeFor, scheduleOn, num, parseHealthText, referenceActive, activeFor, weightTrend, mealMacros, mealAt, mealTime, suppOn, estimateMacros, scaleMacros, splitShares, suggestFill } from '../lib/calc.js';
 
 const whenLabel = (date) => (date === todayISO() ? 'aujourd’hui' : `le ${fmtShort(date)}`);
 
@@ -367,6 +367,7 @@ function RemainingCard({ state, date, onQuick }) {
   const T = targetsFor(state, date);
   const C = consumedFor(state, date);
   const extras = state.days[date]?.extras || [];
+  const ideas = useMemo(() => suggestFill(T.kcal - C.k, T.p - C.p, QUICK), [T.kcal, T.p, C.k, C.p]);
   return (
     <Card title="Restants du jour" icon="Target" right={<Btn size="sm" icon="Plus" onClick={onQuick}>Ajouter</Btn>}>
       <div className="grid gap-3.5">
@@ -375,6 +376,20 @@ function RemainingCard({ state, date, onQuick }) {
         <Remaining label="Glucides" unit="g" got={C.c} target={T.c} minimum />
         <Remaining label="Lipides" unit="g" got={C.f} target={T.f} />
       </div>
+      {ideas.length > 0 && (
+        <div className="mt-3 hair pt-2.5">
+          <div className="lbl mb-1.5">Idées pour combler</div>
+          <div className="grid gap-2">
+            {ideas.map((s) => (
+              <button key={s.label} type="button" aria-label={`Combler avec ${s.label}`} onClick={() => { A.addExtra(date, s); toast(`Ajouté : ${s.label}`, 'good'); }} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 py-2 min-h-[48px] text-left">
+                <span className="text-[14px] font-semibold leading-snug min-w-0">{s.label}</span>
+                <span className="text-[12.5px] text-muted num flex-none text-right">{s.k} kcal<br />{s.p} g P</span>
+              </button>
+            ))}
+          </div>
+          <div className="text-[12px] text-muted mt-1.5 leading-snug">Un repas qui rapproche de ta cible, protéines en priorité. Si un repas du plan n’est pas encore coché, coche-le plutôt.</div>
+        </div>
+      )}
       {T.ramp > 0 && (
         <div className="mt-3 rounded-xl bg-raised border border-line px-3 py-2 text-[13px] leading-snug text-muted">
           <b className="text-text">Montée progressive :</b> shake à {Math.round(rampFactor(weekIndex(date)) * 100)} % cette semaine, la cible monte toute seule jusqu’à la dose pleine. Aujourd’hui {fmtK(T.kcal)} kcal au lieu de {fmtK(T.kcal + T.ramp)}.
@@ -419,9 +434,12 @@ function recentExtras(state, max = 6) {
   return out;
 }
 
+const MULTS = [{ id: '0.5', label: '½', v: 0.5 }, { id: '1', label: '1', v: 1 }, { id: '1.5', label: '1½', v: 1.5 }, { id: '2', label: '2', v: 2 }, { id: '3', label: '3', v: 3 }];
+
 function QuickAddModal({ open, onClose, date }) {
   const state = useAppState();
   const [search, setSearch] = useState('');
+  const [mult, setMult] = useState('1');
   const [label, setLabel] = useState('');
   const [k, setK] = useState('');
   const [p, setP] = useState('');
@@ -431,13 +449,15 @@ function QuickAddModal({ open, onClose, date }) {
   const est = Number.isFinite(kk) && kk > 0 ? estimateMacros(kk) : null;
   const anyMacro = [p, c, f].some((x) => String(x).trim() !== '');
   const shares = splitShares();
-  const add = (e) => { A.addExtra(date, e); toast(`Ajouté : ${e.label}`, 'good'); setSearch(''); onClose(); };
+  const add = (e) => { A.addExtra(date, e); toast(`Ajouté : ${e.label}`, 'good'); setSearch(''); setMult('1'); onClose(); };
   const custom = () => {
     if (!Number.isFinite(kk) || kk <= 0 || kk > 6000) { toast('Indique les calories (de 1 à 6 000)', 'warn'); return; }
     const m = anyMacro ? { p: Math.round(num(p) || 0), c: Math.round(num(c) || 0), f: Math.round(num(f) || 0) } : { p: est.p, c: est.c, f: est.f };
     add({ label: label.trim() || 'Repas libre', k: Math.round(kk), ...m, ...(anyMacro ? {} : { est: true }) });
     setLabel(''); setK(''); setP(''); setC(''); setF('');
   };
+  const m = MULTS.find((z) => z.id === mult).v;
+  const scaled = (q) => (m === 1 ? { label: q.label, ...q.macros } : { label: `${q.label} × ${MULTS.find((z) => z.id === mult).label}`, k: Math.round(q.macros.k * m), p: Math.round(q.macros.p * m), c: Math.round(q.macros.c * m), f: Math.round(q.macros.f * m) });
   const recents = recentExtras(state);
   const needle = normTxt(search.trim());
   const shown = needle ? QUICK.filter((q) => normTxt(q.label).includes(needle)) : QUICK;
@@ -471,6 +491,8 @@ function QuickAddModal({ open, onClose, date }) {
       <div className="hair mt-4 pt-4">
         <div className="lbl mb-2">Raccourcis</div>
         <input className="inp mb-3" type="search" placeholder="Chercher (œuf, riz, chocolat…)" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Chercher un raccourci" />
+        <div className="text-[12.5px] font-semibold text-muted mb-1.5">Portions</div>
+        <Segmented className="mb-3" options={MULTS.map((z) => ({ id: z.id, label: z.label }))} value={mult} onChange={setMult} compact />
         {search.trim() && shown.length === 0 && (
           <div className="text-[13.5px] text-muted leading-snug">Aucun raccourci pour « {search.trim()} ». Utilise la saisie libre en haut : seules les calories sont obligatoires.</div>
         )}
@@ -482,9 +504,9 @@ function QuickAddModal({ open, onClose, date }) {
               <div className="text-[12.5px] font-semibold text-muted mb-1.5">{g}</div>
               <div className="grid gap-2">
                 {rows.map((q) => (
-                  <button key={q.id} type="button" onClick={() => add({ label: q.label, ...q.macros })} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left">
+                  <button key={q.id} type="button" onClick={() => add(scaled(q))} className="flex items-center justify-between gap-3 rounded-xl bg-raised border border-line px-3.5 min-h-[48px] text-left">
                     <span className="font-semibold text-[14.5px] min-w-0">{q.label}</span>
-                    <span className="text-[13px] text-muted num flex-none">{q.macros.k} kcal · {q.macros.p} g P</span>
+                    <span className="text-[13px] text-muted num flex-none">{Math.round(q.macros.k * m)} kcal · {Math.round(q.macros.p * m)} g P</span>
                   </button>
                 ))}
               </div>
