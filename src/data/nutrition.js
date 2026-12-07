@@ -172,10 +172,12 @@ export const RECIPES = [
 for (const r of RECIPES) r.macros = macrosOf(r.items);
 
 // ───────────── Ajouts rapides (extras comptés dans les « restants ») ─────────────
-export const QUICK_GROUPS = ['Protéines', 'Féculents', 'Fruits et noix', 'Plaisir', 'Boissons', 'Repas'];
+export const QUICK_GROUPS = ['Protéines', 'Féculents', 'Fruits et noix', 'Plaisir', 'Boissons', 'Repas', 'Dehors et boulangerie'];
 export const QUICK = [
   // Protéines
   { id: 'q-eggs2', group: 'Protéines', label: '2 œufs durs', items: [['egg', 110]] },
+  { id: 'q-eggs4', group: 'Protéines', label: '4 œufs durs', items: [['egg', 220]] },
+  { id: 'q-steak', group: 'Protéines', label: 'Steak haché 5 % (125 g cru)', items: [['beef5', 125]] },
   { id: 'q-omelet', group: 'Protéines', label: 'Omelette 3 œufs (1 c. à café d’huile)', items: [['egg', 165], ['oil', 5]] },
   { id: 'q-thigh', group: 'Protéines', label: 'Cuisse de poulet rôtie (≈ 130 g)', items: [['thigh', 130]] },
   { id: 'q-chicken', group: 'Protéines', label: 'Poulet cuit 150 g', items: [['chickenc', 150]] },
@@ -185,6 +187,7 @@ export const QUICK = [
   { id: 'q-whey', group: 'Protéines', label: 'Whey 30 g dans de l’eau', items: [['whey', 30]] },
   // Féculents
   { id: 'q-rice', group: 'Féculents', label: 'Riz cuit 250 g', items: [['ricecooked', 250]] },
+  { id: 'q-riceraw', group: 'Féculents', label: 'Riz cru 100 g (≈ 250 g cuit)', items: [['rice', 100]] },
   { id: 'q-pasta', group: 'Féculents', label: 'Pâtes cuites 250 g', items: [['pastacooked', 250]] },
   { id: 'q-bread', group: 'Féculents', label: 'Pain 80 g (2 tranches)', items: [['bread', 80]] },
   { id: 'q-oatbowl', group: 'Féculents', label: 'Bol d’avoine (60 g + lait 300 ml)', items: [['oats', 60], ['milk', 300]] },
@@ -199,11 +202,21 @@ export const QUICK = [
   // Plaisir
   { id: 'q-choc2', group: 'Plaisir', label: 'Chocolat noir 2 carreaux (≈ 15 g)', items: [['darkchoc', 15]] },
   { id: 'q-choc4', group: 'Plaisir', label: 'Chocolat noir 4 carreaux (≈ 30 g)', items: [['darkchoc', 30]] },
+  { id: 'q-mayo', group: 'Plaisir', label: 'Mayonnaise 1 c. à soupe (15 g)', items: [['mayo', 15]] },
   { id: 'q-pbspoon', group: 'Plaisir', label: 'Beurre de cacahuète 1 c. à soupe', items: [['pb', 16]] },
   // Boissons
   { id: 'q-milk', group: 'Boissons', label: 'Lait entier 500 ml', items: [['milk', 500]] },
   { id: 'q-milk25', group: 'Boissons', label: 'Lait entier 250 ml', items: [['milk', 250]] },
   { id: 'q-oj', group: 'Boissons', label: 'Jus d’orange 250 ml', items: [['oj', 250]] },
+  // Dehors et boulangerie (estimations : portions et recettes varient d'une enseigne à l'autre)
+  { id: 'q-pizzapart', group: 'Dehors et boulangerie', label: 'Part de pizza de boulangerie (≈ 230 g)', items: [['pizzapart', 230]] },
+  { id: 'q-focaccia', group: 'Dehors et boulangerie', label: 'Sandwich focaccia jambon (≈ 220 g)', items: [['focaccia', 220]] },
+  { id: 'q-jbeurre', group: 'Dehors et boulangerie', label: 'Sandwich jambon-beurre', items: [['jbeurre', 170]] },
+  { id: 'q-kebab', group: 'Dehors et boulangerie', label: 'Kebab (sandwich)', items: [['kebab', 350]] },
+  { id: 'q-burger', group: 'Dehors et boulangerie', label: 'Burger (sans frites)', items: [['burger', 200]] },
+  { id: 'q-fries', group: 'Dehors et boulangerie', label: 'Frites (portion moyenne)', items: [['fries', 120]] },
+  { id: 'q-croissant', group: 'Dehors et boulangerie', label: 'Croissant', items: [['croissant', 60]] },
+  { id: 'q-painchoc', group: 'Dehors et boulangerie', label: 'Pain au chocolat', items: [['painchoc', 70]] },
   // Repas
   { id: 'q-shake', group: 'Repas', label: 'Shake Liquid Mass en plus', items: MEALS.shake.items },
 ].map((q) => ({ ...q, macros: macrosOf(q.items) }));
