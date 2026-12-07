@@ -873,6 +873,32 @@ with sync_playwright() as pw:
         shot(page14, '57_add_exercise.png')
     ctx14.close()
 
+    # ───────────── Parcours 15 : lundi 7 décembre, idées pour combler, portions et repas pris dehors ─────────────
+    ctx15, page15 = make_context(browser, datetime.datetime(2026, 12, 7, 19, 0, 0))
+    page15.goto('https://app.test/')
+    page15.wait_for_selector('.app-header')
+
+    @step('Idées pour combler, portions et raccourcis dehors')
+    def _():
+        ok('idées pour combler affichées', page15.get_by_text('Idées pour combler').is_visible())
+        ideas = page15.get_by_role('button', name=re.compile('^Combler avec'))
+        ok('3 idées proposées', ideas.count() == 3, str(ideas.count()))
+        first = ideas.first.get_attribute('aria-label').replace('Combler avec ', '')
+        ideas.first.click()
+        ok('idée ajoutée aux ajouts du jour', page15.get_by_text(first).count() >= 2)
+        page15.get_by_role('button', name='Ajouter ce que j’ai mangé').click()
+        ok('groupe dehors et boulangerie', page15.get_by_text('Dehors et boulangerie', exact=True).is_visible() and page15.get_by_role('button', name=re.compile('Part de pizza de boulangerie')).is_visible())
+        page15.get_by_role('tab', name='2', exact=True).click()
+        page15.get_by_label('Chercher un raccourci').fill('mayonnaise')
+        page15.get_by_role('button', name=re.compile('Mayonnaise 1 c. à soupe')).click()
+        ok('portion ×2 enregistrée', page15.get_by_text(re.compile('Mayonnaise 1 c. à soupe \\(15 g\\) × 2')).first.is_visible())
+        page15.get_by_role('button', name='Ajouter ce que j’ai mangé').click()
+        page15.get_by_label('Chercher un raccourci').fill('focaccia')
+        ok('focaccia trouvée', page15.get_by_role('button', name=re.compile('focaccia jambon')).is_visible())
+        ok('portion remise à 1 après un ajout', page15.get_by_role('button', name=re.compile('focaccia jambon.*5\\d\\d kcal')).is_visible())
+        shot(page15, '58_nutrition_combler.png')
+    ctx15.close()
+
     ctx4, page4 = make_context(browser, datetime.datetime(2027, 1, 8, 9, 0, 0), seed_ls=seed, vp=(360, 740))
     page4.goto('https://app.test/')
     page4.wait_for_selector('.app-header')

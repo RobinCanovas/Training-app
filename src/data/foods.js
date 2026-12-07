@@ -34,6 +34,16 @@ export const FOODS = {
   pastacooked: { n: 'Pâtes cuites',                u: 'g',  m: [158, 5.8, 31, 0.9],    cat: 'Féculents',            pack: [250, 'portion de 250 g'] },
   ricecake:   { n: 'Galettes de riz',              u: 'g',  m: [385, 8, 81, 3],        cat: 'Féculents',            pack: [130, 'paquet'] },
   clem:       { n: 'Clémentines',                  u: 'g',  m: [47, 0.8, 11, 0.2],     cat: 'Fruits & légumes',     piece: [70, 'clémentine'], pack: [70, 'clémentine'] },
+  // Repas pris dehors (valeurs moyennes estimées : les étiquettes et cartes des enseignes priment)
+  mayo:       { n: 'Mayonnaise',                   u: 'g',  m: [680, 1, 1, 75],       cat: 'Épicerie',             pack: [235, 'pot de 235 g'] },
+  pizzapart:  { n: 'Part de pizza de boulangerie (jambon-fromage)', u: 'g', m: [345, 14, 37, 15], cat: 'Épicerie', pack: [230, 'part'] },
+  focaccia:   { n: 'Sandwich focaccia jambon',     u: 'g',  m: [240, 10, 30, 9.5],     cat: 'Épicerie',             pack: [220, 'sandwich'] },
+  jbeurre:    { n: 'Sandwich jambon-beurre',       u: 'g',  m: [265, 11, 33, 9],       cat: 'Épicerie',             pack: [170, 'sandwich'] },
+  kebab:      { n: 'Kebab (sandwich, sauces)',     u: 'g',  m: [215, 11, 21, 9.5],     cat: 'Épicerie',             pack: [350, 'sandwich'] },
+  burger:     { n: 'Burger (sans frites)',         u: 'g',  m: [260, 13, 23, 13],      cat: 'Épicerie',             pack: [200, 'burger'] },
+  fries:      { n: 'Frites (portion moyenne)',     u: 'g',  m: [310, 3.5, 40, 15],     cat: 'Épicerie',             pack: [120, 'portion'] },
+  croissant:  { n: 'Croissant',                    u: 'g',  m: [410, 8, 45, 22],       cat: 'Épicerie',             pack: [60, 'croissant'] },
+  painchoc:   { n: 'Pain au chocolat',             u: 'g',  m: [420, 8, 47, 22],       cat: 'Épicerie',             pack: [70, 'pain au chocolat'] },
   darkchoc:   { n: 'Chocolat noir 70 %',           u: 'g',  m: [570, 8, 33, 42],       cat: 'Épicerie',             pack: [100, 'tablette de 100 g'] },
 };
 
