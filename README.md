@@ -29,6 +29,21 @@ A mobile-first progressive web app to plan and track strength training, running 
 - State lives in an external store (`useSyncExternalStore`) persisted in `localStorage`, with JSON export/import. No server, no account.
 - Pure calculation modules (`src/lib`) for targets, estimates, parsing and budgeting; end-to-end tests with Playwright on 390 px and 360 px viewports (`test_app.py`).
 
+## Project structure
+
+```
+src/
+  App.jsx, main.jsx   app shell and entry point
+  tabs/               one file per tab (today, training, nutrition, health, stats, budget)
+  lib/                pure calculation modules (targets, estimates, parsing, budget)
+  data/               programme, foods, nutrition and health data
+  store.js            external store persisted in localStorage
+docs/                 published page, manifest, service worker and icons
+tools/                helper scripts (hosted build, icon page)
+build.mjs             esbuild + Tailwind build into dist/
+test_app.py           Playwright end-to-end tests
+```
+
 ## Run locally
 
 ```bash
