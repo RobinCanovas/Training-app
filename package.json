@@ -7,7 +7,7 @@
     "build": "node build.mjs"
   },
   "keywords": [],
-  "author": "",
+  "author": "Robin Canovas",
   "license": "ISC",
   "dependencies": {
     "esbuild": "^0.28.2",
@@ -18,5 +18,10 @@
     "recharts": "^2.15.4",
     "tailwindcss": "^3.4.17"
   },
-  "type": "module"
+  "type": "module",
+  "homepage": "https://robincanovas.github.io/Training-app/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RobinCanovas/Training-app.git"
+  }
 }
