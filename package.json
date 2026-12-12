@@ -4,7 +4,8 @@
   "description": "Application web d'entraînement : musculation, course, nutrition et suivi de progression",
   "main": "index.js",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "npm run build && python test_app.py"
   },
   "keywords": [],
   "author": "Robin Canovas",
