@@ -31,7 +31,7 @@ writeFileSync('src/icons.generated.js', `export const ICONS = ${JSON.stringify(i
 console.log(`icônes embarquées : ${names.size}`);
 
 // 2. Tailwind (CSS précompilé)
-execFileSync('npx', ['tailwindcss', '-c', 'tailwind.config.cjs', '-i', 'src/styles.css', '-o', 'dist/tw.css', '--minify'], { stdio: ['ignore', 'ignore', 'inherit'] });
+execFileSync(process.execPath, ['node_modules/tailwindcss/lib/cli.js', '-c', 'tailwind.config.cjs', '-i', 'src/styles.css', '-o', 'dist/tw.css', '--minify'], { stdio: ['ignore', 'ignore', 'inherit'] });
 const css = readFileSync('dist/tw.css', 'utf8');
 
 // 3. JS : JSX → IIFE, React/ReactDOM/Recharts viennent de globales (CDN)
