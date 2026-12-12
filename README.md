@@ -38,6 +38,18 @@ npm run build        # writes dist/
 
 The published page is the build output copied to `docs/index.html` (GitHub Pages: branch `main`, folder `/docs`).
 
+## Tests
+
+The end-to-end tests use Playwright for Python:
+
+```bash
+pip install playwright
+playwright install chromium
+npm test             # builds, then runs test_app.py
+```
+
+Screenshots taken during the run are written to `shots/`.
+
 ## Disclaimer
 
 This is a personal project, not medical advice. Nutrition and training figures are general guidelines.
