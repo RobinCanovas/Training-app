@@ -14,8 +14,8 @@ A mobile-first progressive web app to plan and track strength training, running 
 ## Features
 
 - **Today** – a "now" card with the next thing to do, meal checklist with late-meal alerts, hydration, daily weigh-in, "how I feel" check-in, weekly goals and streak, and a day navigator to fill in past days.
-- **Training** – gym log with double-progression suggestions, a rest timer and a "finish session" summary; run log (pace, elevation, heart rate, calories); paste a Strava-style summary or import a CSV/JSON; a multi-week plan in three phases (foundations, overload, intensification).
-- **Calories** – edit the real calories of any planned meal or log a free meal. Enter only your steps: active calories are estimated from height and weight, then calibrated on your own data, and the daily target adapts.
+- **Training** – gym log with double-progression suggestions, a rest timer and a "finish session" summary; run log (pace, elevation, heart rate, calories); paste a Strava-style summary or import a CSV/JSON; a multi-week plan in three phases (foundations, overload, intensification). Swap any exercise for an alternative grouped by muscle (the last load used is shown), or add extra exercises to a session.
+- **Calories** – edit the real calories of any planned meal or log a free meal. Enter only your steps: active calories are estimated from height and weight, then calibrated on your own data, and the daily target adapts. Quick entry with portions (½ to 3×), shortcuts for common foods and meals eaten out, and "ideas to fill" that suggest a meal closing the gap to the day's targets.
 - **Nutrition** – day types, quick recipes, a weekly shopping-list generator and meal alarms (exportable as an `.ics` calendar file).
 - **Health** – equipment checklist, blood-test tracker (baseline vs week 12), body measurements every 4 weeks.
 - **Stats** – weight trend against the target curve, lifts, weekly kilometres, pace per run, and a weekly review with coaching rules.
