@@ -269,9 +269,11 @@ with sync_playwright() as pw:
 
     @step('Pesée du jour')
     def _():
+        ok('rappel de pesée affiché sans aucune pesée', page.get_by_label('Rappel de pesée').is_visible() and page.get_by_text('Aucune pesée enregistrée').is_visible())
         page.get_by_label('Poids du jour à jeun').fill('65,4')
         page.get_by_role('button', name='Enregistrer la pesée').click()
         ok('poids 65,4 sur la jauge', page.get_by_text('65,4').first.is_visible())
+        ok('rappel masqué après la pesée', page.get_by_label('Rappel de pesée').count() == 0)
 
     @step('Entraînement : carnet de salle')
     def _():

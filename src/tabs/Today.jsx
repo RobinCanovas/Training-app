@@ -69,6 +69,12 @@ function WeightHero({ state, date }) {
   const delta = kg - S.startWeight;
   const todayKg = state.weights[date];
   const trend = weightTrend(state, date);
+  // Rappel visible tant qu'aucune pesée n'est faite aujourd'hui et que la dernière date de plus de 2 jours (ou n'existe pas)
+  const sinceLast = lastDate ? diffDays(date, lastDate) : null;
+  const reminder = date !== todayISO() || todayKg != null ? null
+    : sinceLast == null ? 'Aucune pesée enregistrée : sans poids, la jauge et la tendance ne bougent pas. Pèse-toi à jeun, avant de manger.'
+    : sinceLast >= 3 ? `Dernière pesée il y a ${sinceLast} jours. Pèse-toi à jeun, avant de manger.`
+    : null;
   const [draft, setDraft] = useState(todayKg ?? '');
   useEffect(() => { setDraft(todayKg ?? ''); }, [todayKg, date]);
   const save = () => {
@@ -105,6 +111,12 @@ function WeightHero({ state, date }) {
           <span className="inline-flex items-center gap-1.5"><span className="inline-block w-[3px] h-3 rounded bg-blue" />Attendu {date === todayISO() ? 'aujourd’hui' : 'ce jour-là'} : {fmtNum(targetOnDate(S, date))} kg</span>
         </div>
       </div>
+      {reminder && (
+        <div className="hair px-4 py-2.5 flex items-start gap-2 bg-warn/10" role="status" aria-label="Rappel de pesée">
+          <Icon name="Scale" size={16} className="mt-0.5 shrink-0 text-warn" />
+          <div className="text-[13px]">{reminder}</div>
+        </div>
+      )}
       <div className="hair px-4 py-3 flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-muted">{week < 1 ? 'Départ le lundi 30 novembre' : `Semaine ${clampWeek(week)}/${WEEKS}`}</div>
